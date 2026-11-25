@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Smart Tools Suite — Leonida Edition</title>
+    <meta name="description" content="Dual-theme Smart Tools Suite with interactive utilities, 4K media downloader, and Gemini-powered Google Search grounded AI web browser." />
+    <meta property="og:title" content="Smart Tools Suite — Leonida Edition" />
+    <meta property="og:description" content="Dual-theme Smart Tools Suite with interactive utilities, 4K media downloader, and Gemini-powered Google Search grounded AI web browser." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("smart-tools-theme");
+          if (saved === "dark") {
+            document.documentElement.classList.add("dark");
+            document.documentElement.style.colorScheme = "dark";
+          } else {
+            document.documentElement.classList.remove("dark");
+            document.documentElement.style.colorScheme = "light";
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200 selection:bg-[#FF2A85]/20 selection:text-[#FF2A85]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "name": "Smart Tools Suite — Leonida Edition",
+  "description": "Dual-theme Smart Tools Suite with interactive utilities, 4K media downloader, and Gemini-powered Google Search grounded AI web browser.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

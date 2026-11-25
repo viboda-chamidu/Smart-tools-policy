@@ -1,0 +1,206 @@
+import { useState } from "react";
+import { ArrowUp, Check, Download, Globe, Smartphone } from "lucide-react";
+import { ThemeToggle } from "./ThemeToggle";
+
+interface FooterProps {
+  onOpenBrowser: () => void;
+}
+
+const RELEASE_NOTES = [
+  {
+    version: "v4.2.0 Leonida Daylight",
+    date: "November 2026",
+    items: [
+      "Dual-theme Light & Dark glassmorphic workspace with localStorage sync",
+      "High-speed 4K Media Studio with lossless audio extraction & muxing",
+      "Integrated fullscreen multi-tab AI Browser with Google Search Grounding",
+    ],
+  },
+  {
+    version: "v4.1.0 Coastal Sync",
+    date: "September 2026",
+    items: [
+      "Client-side Canvas image compression and offline QR Studio",
+      "Instant JSON-to-CSV data conversion and currency swapper",
+    ],
+  },
+];
+
+export function Footer({ onOpenBrowser }: FooterProps) {
+  const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
+  const [showChangelog, setShowChangelog] = useState(false);
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const platforms = [
+    {
+      id: "apk",
+      title: "Android APK",
+      detail: "ARM64 Universal · 28.4 MB",
+      icon: Smartphone,
+    },
+    {
+      id: "play",
+      title: "Google Play",
+      detail: "Android 11+ · Auto-updates",
+      icon: Download,
+    },
+    {
+      id: "pwa",
+      title: "Web PWA",
+      detail: "macOS, Windows & Linux",
+      icon: Globe,
+    },
+  ];
+
+  return (
+    <footer
+      id="releases"
+      className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pt-16 pb-12 transition-colors duration-200"
+    >
+      <div className="mx-auto max-w-[1200px] px-6">
+        {/* GTA-Styled Vice City Release Banner */}
+        <div className="vice-gradient-border rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 sm:p-10">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl space-y-2">
+              <button
+                type="button"
+                onClick={() => setShowChangelog((prev) => !prev)}
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[#FF2A85]/50 cursor-pointer"
+              >
+                <span className="vice-gradient-text font-bold">v4.2.0 Leonida</span>
+                <span aria-hidden="true">·</span>
+                <span>{showChangelog ? "Hide Changelog" : "View Changelog"}</span>
+              </button>
+
+              <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
+                Take Smart Tools Suite everywhere
+              </h2>
+              <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                Install the native Android package, sync via Google Play, or pin the
+                progressive web app directly to your desktop dock.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto">
+              {platforms.map((plat) => {
+                const Icon = plat.icon;
+                const active = selectedPlatform === plat.id;
+                return (
+                  <button
+                    key={plat.id}
+                    type="button"
+                    onClick={() => setSelectedPlatform(plat.id)}
+                    className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 cursor-pointer ${
+                      active
+                        ? "border-[#FF2A85] bg-[var(--bg-surface)] shadow-sm"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <Icon className="h-5 w-5 text-[#DB2777] dark:text-[#F472B6]" />
+                      {active && <Check className="h-4 w-4 text-emerald-500" />}
+                    </div>
+                    <div className="mt-4">
+                      <p className="text-sm font-bold text-[var(--text-primary)]">
+                        {plat.title}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                        {plat.detail}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {selectedPlatform && (
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-xs text-[var(--text-secondary)]">
+              <span>
+                {selectedPlatform === "apk" &&
+                  "Prepared SmartToolsSuite-v4.2.0-arm64.apk checksum package for sideloading."}
+                {selectedPlatform === "play" &&
+                  "Google Play release channel selected (Build 42008 · Public Leonida Track)."}
+                {selectedPlatform === "pwa" &&
+                  "Use your browser's Install App menu icon in the address bar to pin Smart Tools Suite."}
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedPlatform(null)}
+                className="font-semibold text-[#DB2777] dark:text-[#F472B6] hover:underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
+
+          {showChangelog && (
+            <div className="mt-6 grid grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-6 md:grid-cols-2">
+              {RELEASE_NOTES.map((rel) => (
+                <div
+                  key={rel.version}
+                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+                >
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-bold text-[var(--text-primary)]">
+                      {rel.version}
+                    </span>
+                    <span className="text-[var(--text-muted)]">{rel.date}</span>
+                  </div>
+                  <ul className="mt-3 space-y-1.5 text-xs text-[var(--text-secondary)]">
+                    {rel.items.map((item) => (
+                      <li key={item} className="flex items-start gap-2">
+                        <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Bottom Legal, Theme Toggle & Scroll-to-Top Row */}
+        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-8 text-xs text-[var(--text-muted)] sm:flex-row">
+          <div className="flex flex-wrap items-center gap-4">
+            <span className="font-display-vice text-base font-bold text-[var(--text-primary)]">
+              Smart Tools Suite
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>© 2026 Smart Tools Suite</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5">
+            <ThemeToggle />
+            <a href="#tools" className="hover:text-[var(--text-primary)]">
+              Utilities
+            </a>
+            <a href="#downloader" className="hover:text-[var(--text-primary)]">
+              Media Studio
+            </a>
+            <button
+              type="button"
+              onClick={onOpenBrowser}
+              className="hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              AI Browser
+            </button>
+            <button
+              type="button"
+              onClick={scrollToTop}
+              aria-label="Scroll back to top"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+              Top
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}
