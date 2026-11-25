@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowUp, Check, Download, Globe, Smartphone } from "lucide-react";
+import { ArrowUp, Check, Download, Smartphone } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import type { LegalSection } from "./LegalPage";
 
@@ -50,12 +50,6 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
       detail: "Coming Soon · Android 11+",
       icon: Download,
     },
-    {
-      id: "pwa",
-      title: "Web PWA",
-      detail: "macOS, Windows & Linux",
-      icon: Globe,
-    },
   ];
 
   return (
@@ -88,12 +82,12 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
                 Take Smart Tools everywhere
               </h2>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                Install the native Android package, sync via Google Play, or pin the
-                progressive web app directly to your desktop dock.
+                Follow the upcoming native Android APK package and official Google Play
+                Store release right here.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:w-auto">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto">
               {platforms.map((plat) => {
                 const Icon = plat.icon;
                 const active = selectedPlatform === plat.id;
@@ -133,8 +127,6 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
                   "Smart Tools Android APK is coming soon. Sideloading packages will be published here at launch."}
                 {selectedPlatform === "play" &&
                   "Smart Tools on Google Play is coming soon. Official Android release is currently in preparation."}
-                {selectedPlatform === "pwa" &&
-                  "Use your browser's Install App menu icon in the address bar to pin Smart Tools."}
               </span>
               <button
                 type="button"

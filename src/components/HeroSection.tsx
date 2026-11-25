@@ -3,7 +3,6 @@ import { motion } from "motion/react";
 import {
   ArrowDownToLine,
   ArrowUpRight,
-  Command,
   Compass,
   FileText,
   QrCode,
@@ -16,7 +15,6 @@ interface HeroSectionProps {
   onDownloadClick: () => void;
   onQuickLaunchTool: (toolId: string) => void;
   onOpenBrowser: () => void;
-  onOpenCommandDeck: () => void;
 }
 
 function useAnimatedCounter(target: number, durationMs = 1100): number {
@@ -52,7 +50,6 @@ export function HeroSection({
   onDownloadClick,
   onQuickLaunchTool,
   onOpenBrowser,
-  onOpenCommandDeck,
 }: HeroSectionProps) {
   const utilitiesCount = useAnimatedCounter(50, 1000);
   const maxResolution = useAnimatedCounter(4, 900);
@@ -92,7 +89,7 @@ export function HeroSection({
               className="flex flex-wrap items-center justify-between gap-4"
             >
               <p className="text-sm font-medium tracking-wide text-[var(--text-secondary)]">
-                Leonida Edition <span aria-hidden="true">·</span> Android, Desktop &amp; Web
+                Leonida Edition
               </p>
               <ThemeToggle />
             </motion.div>
@@ -141,18 +138,6 @@ export function HeroSection({
                 Launch Web Tools
                 <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" />
               </a>
-
-              <button
-                type="button"
-                onClick={onOpenCommandDeck}
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] whitespace-nowrap cursor-pointer"
-              >
-                <Command className="h-3.5 w-3.5 text-[#FF2A85]" />
-                Command Deck
-                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
-                  ⌘K
-                </kbd>
-              </button>
             </motion.div>
 
             {/* Clean Tabular Stats Strip */}
@@ -218,13 +203,9 @@ export function HeroSection({
                   <span className="font-mono text-[11px] font-medium text-[var(--text-muted)]">
                     smart-tools.app
                   </span>
-                  <button
-                    type="button"
-                    onClick={onOpenCommandDeck}
-                    className="text-[11px] font-semibold text-[#DB2777] dark:text-[#F472B6] hover:underline cursor-pointer"
-                  >
-                    ⌘K Deck
-                  </button>
+                  <span className="text-[11px] font-semibold text-[#DB2777] dark:text-[#F472B6]">
+                    Live Workspace
+                  </span>
                 </div>
 
                 {/* Leonida Skyline Header Banner inside Mockup */}
@@ -244,7 +225,7 @@ export function HeroSection({
                       Workspace Ready · Local &amp; Cloud Sync
                     </p>
                     <p className="font-display-vice text-2xl font-bold tracking-tight">
-                      Smart Tool Command Deck
+                      Smart Tools Hub
                     </p>
                   </div>
                 </div>
@@ -327,7 +308,7 @@ export function HeroSection({
                 <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
                   <span className="flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
-                    Press ⌘K / Ctrl+K for Command Deck
+                    6+ Instant Browser Utilities
                   </span>
                   <span className="font-mono text-[var(--text-primary)]">60 FPS UI</span>
                 </div>

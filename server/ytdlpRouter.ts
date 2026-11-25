@@ -2,6 +2,7 @@ import express from "express";
 import fs from "fs";
 import os from "os";
 import path from "path";
+import { spawn } from "child_process";
 import { fileURLToPath } from "url";
 import YTDlpWrapModule, { type Progress } from "yt-dlp-wrap";
 
@@ -121,14 +122,19 @@ function resolveCredentialArgs(options: {
   return { args: [] };
 }
 
-function sanitizeMediaError(raw: string): string {
+function isYouTubeBotBlockError(raw: string): boolean {
   const lower = raw.toLowerCase();
-  if (
+  return (
     lower.includes("sign in to confirm you’re not a bot") ||
     lower.includes("sign in to confirm you're not a bot") ||
-    lower.includes("use --cookies")
-  ) {
-    return "YouTube blocked unauthenticated server access from this cloud IP. Open Credentials & Cookies Settings below to paste a Cookie header, enter a cookies file path, or upload cookies.txt.";
+    lower.includes("use --cookies") ||
+    lower.includes("login_required")
+  );
+}
+
+function sanitizeMediaError(raw: string): string {
+  if (isYouTubeBotBlockError(raw)) {
+    return "YouTube restricted direct stream access for this video. Try again or add session cookies in Cookies & Settings for age-restricted/private videos.";
   }
   const errorLine = raw
     .split("\n")
@@ -169,6 +175,147 @@ function extractYouTubeId(rawUrl: string): string | null {
     return null;
   }
   return null;
+}
+
+const PIPED_API_MIRRORS = [
+  "https://api.piped.private.coffee",
+  "https://pipedapi.kavin.rocks",
+  "https://pipedapi.leptons.xyz",
+  "https://pipedapi.adminforge.de",
+  "https://api.piped.yt",
+];
+
+interface PipedStreamItem {
+  url: string;
+  format?: string;
+  quality?: string;
+  mimeType?: string;
+  videoOnly?: boolean;
+  bitrate?: number;
+  contentLength?: number;
+}
+
+interface PipedStreamsResponse {
+  title?: string;
+  uploader?: string;
+  uploadDate?: string;
+  duration?: number;
+  views?: number;
+  thumbnailUrl?: string;
+  videoStreams?: PipedStreamItem[];
+  audioStreams?: PipedStreamItem[];
+  error?: string;
+  message?: string;
+}
+
+function extractClenFromStreamUrl(streamUrl?: string): number | null {
+  if (!streamUrl) return null;
+  try {
+    const u = new URL(streamUrl);
+    const clen = Number(u.searchParams.get("clen"));
+    if (Number.isFinite(clen) && clen > 0) return clen;
+  } catch {
+    // Ignore invalid URL
+  }
+  return null;
+}
+
+function parseQualityHeight(quality?: string): number {
+  if (!quality) return 0;
+  const match = quality.match(/(\d{3,4})p/i);
+  return match ? Number(match[1]) : 0;
+}
+
+function sanitizeOutputBasename(rawTitle: string, restrictFilenames?: boolean): string {
+  let clean = rawTitle.replace(/[\\/:*?"<>|\r\n\t]+/g, " ").trim();
+  if (restrictFilenames) {
+    clean = clean
+      .normalize("NFKD")
+      .replace(/[^\x20-\x7E]/g, "")
+      .replace(/[^A-Za-z0-9._-]+/g, "_")
+      .replace(/^_+|_+$/g, "");
+  }
+  clean = clean.slice(0, 80).trim();
+  return clean || "smart_tools_media";
+}
+
+async function fetchPipedStreams(
+  videoId: string,
+  signal?: AbortSignal
+): Promise<PipedStreamsResponse | null> {
+  for (const base of PIPED_API_MIRRORS) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 9000);
+    const onParentAbort = () => controller.abort();
+    signal?.addEventListener("abort", onParentAbort, { once: true });
+
+    try {
+      const res = await fetch(`${base}/streams/${encodeURIComponent(videoId)}`, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+          Accept: "application/json",
+        },
+        signal: controller.signal,
+      });
+      if (!res.ok) continue;
+      const data = (await res.json()) as PipedStreamsResponse;
+      const hasStreams =
+        (Array.isArray(data.videoStreams) && data.videoStreams.length > 0) ||
+        (Array.isArray(data.audioStreams) && data.audioStreams.length > 0);
+      if (hasStreams && !data.error) {
+        return data;
+      }
+    } catch {
+      // Try next mirror
+    } finally {
+      clearTimeout(timeoutId);
+      signal?.removeEventListener("abort", onParentAbort);
+    }
+  }
+  return null;
+}
+
+async function fetchYouTubeViaPipedMetadata(validUrl: string) {
+  const videoId = extractYouTubeId(validUrl);
+  if (!videoId) return null;
+
+  const piped = await fetchPipedStreams(videoId);
+  if (!piped) return null;
+
+  const videoStreams = piped.videoStreams ?? [];
+  const audioStreams = piped.audioStreams ?? [];
+  const primaryStream =
+    videoStreams.find((s) => !s.videoOnly && (s.format === "MPEG_4" || s.format === "MP4")) ??
+    videoStreams[0] ??
+    audioStreams[0];
+
+  const clenBytes =
+    primaryStream?.contentLength ?? extractClenFromStreamUrl(primaryStream?.url);
+
+  const formattedDate =
+    typeof piped.uploadDate === "string" && piped.uploadDate.length >= 10
+      ? piped.uploadDate.slice(0, 10)
+      : "YouTube";
+
+  return {
+    id: videoId,
+    url: validUrl,
+    platform: "YouTube",
+    title: piped.title || "YouTube Video",
+    creator: piped.uploader || "YouTube Creator",
+    duration: formatDuration(piped.duration),
+    views:
+      typeof piped.views === "number"
+        ? `${piped.views.toLocaleString()} views`
+        : "Stream Ready",
+    publishedAt: formattedDate,
+    thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    estimatedSourceMb: clenBytes
+      ? Number((clenBytes / (1024 * 1024)).toFixed(1))
+      : null,
+    authRequired: false,
+    isDemoMode: false,
+  };
 }
 
 async function fetchYouTubeOEmbedFallback(validUrl: string) {
@@ -476,11 +623,11 @@ export function createYtDlpRouter(): express.Router {
       const rawMsg =
         err instanceof Error ? err.message : "Failed to inspect media URL.";
 
-      if (
-        (rawMsg.toLowerCase().includes("not a bot") ||
-          rawMsg.toLowerCase().includes("use --cookies")) &&
-        extractYouTubeId(validUrl)
-      ) {
+      if (isYouTubeBotBlockError(rawMsg) && extractYouTubeId(validUrl)) {
+        const pipedMeta = await fetchYouTubeViaPipedMetadata(validUrl);
+        if (pipedMeta) {
+          return res.json(pipedMeta);
+        }
         const fallback = await fetchYouTubeOEmbedFallback(validUrl);
         if (fallback) {
           return res.json(fallback);
@@ -606,12 +753,318 @@ export function createYtDlpRouter(): express.Router {
       }
     };
 
+    const downloadStreamToFile = async (
+      streamUrl: string,
+      destPath: string,
+      progressFloor: number,
+      progressCeiling: number,
+      fallbackBytes?: number | null
+    ): Promise<void> => {
+      const response = await fetch(streamUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36",
+        },
+        signal: abortController.signal,
+      });
+      if (!response.ok || !response.body) {
+        throw new Error(`Stream relay returned HTTP ${response.status}`);
+      }
+
+      const headerLen = Number(response.headers.get("content-length"));
+      const expectedBytes =
+        Number.isFinite(headerLen) && headerLen > 0
+          ? headerLen
+          : fallbackBytes && fallbackBytes > 0
+            ? fallbackBytes
+            : 0;
+
+      if (expectedBytes > 0) {
+        job.totalMb = Number((expectedBytes / (1024 * 1024)).toFixed(1));
+      }
+
+      const writer = fs.createWriteStream(destPath);
+      const reader = response.body.getReader();
+      let receivedBytes = 0;
+      const startedAt = Date.now();
+      let lastEmit = 0;
+
+      try {
+        while (true) {
+          if (job.stage === "cancelled") {
+            throw new Error("Download cancelled");
+          }
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            writer.write(Buffer.from(value));
+            receivedBytes += value.byteLength;
+
+            const now = Date.now();
+            if (now - lastEmit >= 220) {
+              lastEmit = now;
+              const elapsedSec = Math.max(0.2, (now - startedAt) / 1000);
+              const bytesPerSec = receivedBytes / elapsedSec;
+              const downloadedMb = Number((receivedBytes / (1024 * 1024)).toFixed(1));
+              const speedMbps = Number((bytesPerSec / (1024 * 1024)).toFixed(1));
+              const ratio =
+                expectedBytes > 0
+                  ? Math.min(1, receivedBytes / expectedBytes)
+                  : Math.min(0.9, downloadedMb / Math.max(downloadedMb + 5, 25));
+              const pct = Math.min(
+                progressCeiling,
+                Math.round(progressFloor + ratio * (progressCeiling - progressFloor))
+              );
+              const remainingBytes =
+                expectedBytes > receivedBytes ? expectedBytes - receivedBytes : 0;
+
+              job.stage = "downloading";
+              job.percent = pct;
+              job.downloadedMb = downloadedMb;
+              job.speedMbps = speedMbps;
+              job.etaSeconds =
+                bytesPerSec > 0 && remainingBytes > 0
+                  ? Math.round(remainingBytes / bytesPerSec)
+                  : 0;
+              notifyJobListeners(job);
+            }
+          }
+        }
+      } finally {
+        await new Promise<void>((resolve) => writer.end(() => resolve()));
+      }
+    };
+
+    const runFfmpeg = (ffmpegArgs: string[]): Promise<void> =>
+      new Promise((resolve, reject) => {
+        const proc = spawn("ffmpeg", ["-y", "-hide_banner", "-loglevel", "error", ...ffmpegArgs], {
+          signal: abortController.signal,
+        });
+        let stderr = "";
+        proc.stderr.on("data", (chunk: Buffer) => {
+          stderr += chunk.toString();
+        });
+        proc.on("error", reject);
+        proc.on("close", (code) => {
+          if (code === 0) resolve();
+          else reject(new Error(stderr.trim() || `ffmpeg exited with code ${code}`));
+        });
+      });
+
+    const runYouTubePipedFallback = async (videoId: string): Promise<boolean> => {
+      try {
+        job.stage = "resolving";
+        job.percent = Math.max(job.percent, 8);
+        notifyJobListeners(job);
+
+        const piped = await fetchPipedStreams(videoId, abortController.signal);
+        if (!piped) return false;
+
+        const videoStreams = (piped.videoStreams ?? []).filter((s) => Boolean(s.url));
+        const audioStreams = (piped.audioStreams ?? []).filter((s) => Boolean(s.url));
+        const baseName = sanitizeOutputBasename(
+          piped.title || `youtube_${videoId}`,
+          Boolean(flags.restrictFilenames)
+        );
+        const creator = piped.uploader || "YouTube Creator";
+        const ext = preset.container.toLowerCase();
+        const finalFilename = `${baseName}.${ext}`;
+        const finalPath = path.join(jobDir, finalFilename);
+
+        const metaArgs = flags.addMetadata
+          ? ["-metadata", `title=${piped.title || baseName}`, "-metadata", `artist=${creator}`]
+          : [];
+
+        if (isAudio) {
+          const sortedAudio = [...audioStreams].sort(
+            (a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0)
+          );
+          const sourceStream =
+            sortedAudio[0] ??
+            videoStreams.find((s) => !s.videoOnly) ??
+            videoStreams[0];
+          if (!sourceStream?.url) return false;
+
+          const tempMediaPath = path.join(jobDir, "_source_audio_input.bin");
+          await downloadStreamToFile(
+            sourceStream.url,
+            tempMediaPath,
+            10,
+            78,
+            sourceStream.contentLength ?? extractClenFromStreamUrl(sourceStream.url)
+          );
+
+          job.stage = "muxing";
+          job.percent = 92;
+          notifyJobListeners(job);
+
+          const codecArgs =
+            presetId === "mp3-320"
+              ? ["-vn", "-acodec", "libmp3lame", "-b:a", "320k"]
+              : presetId === "flac-lossless"
+                ? ["-vn", "-acodec", "flac"]
+                : ["-vn", "-acodec", "pcm_s16le"];
+
+          await runFfmpeg(["-i", tempMediaPath, ...codecArgs, ...metaArgs, finalPath]);
+          fs.rmSync(tempMediaPath, { force: true });
+        } else {
+          const targetMaxHeight =
+            presetId === "4k-mp4" ? 2160 : presetId === "1080p-mp4" ? 1080 : 720;
+
+          const muxedStreams = videoStreams
+            .filter((s) => !s.videoOnly)
+            .sort((a, b) => {
+              const ah = parseQualityHeight(a.quality);
+              const bh = parseQualityHeight(b.quality);
+              const aMp4 = a.format === "MPEG_4" || a.format === "MP4" ? 1 : 0;
+              const bMp4 = b.format === "MPEG_4" || b.format === "MP4" ? 1 : 0;
+              if (bh !== ah) return bh - ah;
+              return bMp4 - aMp4;
+            });
+
+          const adaptiveVideos = videoStreams
+            .filter((s) => s.videoOnly && parseQualityHeight(s.quality) <= targetMaxHeight)
+            .sort((a, b) => {
+              const ah = parseQualityHeight(a.quality);
+              const bh = parseQualityHeight(b.quality);
+              const aMp4 = a.format === "MPEG_4" || a.format === "MP4" ? 1 : 0;
+              const bMp4 = b.format === "MPEG_4" || b.format === "MP4" ? 1 : 0;
+              if (bh !== ah) return bh - ah;
+              return bMp4 - aMp4;
+            });
+
+          const bestAudio = [...audioStreams].sort((a, b) => {
+            const aM4a = a.format === "M4A" ? 1 : 0;
+            const bM4a = b.format === "M4A" ? 1 : 0;
+            if (bM4a !== aM4a) return bM4a - aM4a;
+            return (b.bitrate ?? 0) - (a.bitrate ?? 0);
+          })[0];
+
+          const chosenAdaptive = adaptiveVideos[0];
+          const chosenMuxed =
+            muxedStreams.find((s) => parseQualityHeight(s.quality) <= targetMaxHeight) ??
+            muxedStreams[0];
+
+          if (
+            chosenAdaptive &&
+            bestAudio &&
+            parseQualityHeight(chosenAdaptive.quality) >
+              parseQualityHeight(chosenMuxed?.quality)
+          ) {
+            const rawVid = path.join(jobDir, "_raw_video.bin");
+            const rawAud = path.join(jobDir, "_raw_audio.bin");
+            await downloadStreamToFile(
+              chosenAdaptive.url,
+              rawVid,
+              10,
+              68,
+              chosenAdaptive.contentLength ?? extractClenFromStreamUrl(chosenAdaptive.url)
+            );
+            await downloadStreamToFile(
+              bestAudio.url,
+              rawAud,
+              68,
+              90,
+              bestAudio.contentLength ?? extractClenFromStreamUrl(bestAudio.url)
+            );
+
+            job.stage = "muxing";
+            job.percent = 94;
+            notifyJobListeners(job);
+
+            await runFfmpeg([
+              "-i",
+              rawVid,
+              "-i",
+              rawAud,
+              "-c:v",
+              "copy",
+              "-c:a",
+              "aac",
+              "-movflags",
+              "+faststart",
+              ...metaArgs,
+              finalPath,
+            ]);
+            fs.rmSync(rawVid, { force: true });
+            fs.rmSync(rawAud, { force: true });
+          } else if (chosenMuxed?.url) {
+            const rawMuxed = path.join(jobDir, "_raw_muxed.bin");
+            await downloadStreamToFile(
+              chosenMuxed.url,
+              rawMuxed,
+              10,
+              92,
+              chosenMuxed.contentLength ?? extractClenFromStreamUrl(chosenMuxed.url)
+            );
+
+            job.stage = "muxing";
+            job.percent = 95;
+            notifyJobListeners(job);
+
+            const isMp4Source =
+              chosenMuxed.format === "MPEG_4" || chosenMuxed.format === "MP4";
+            if (isMp4Source) {
+              await runFfmpeg([
+                "-i",
+                rawMuxed,
+                "-c",
+                "copy",
+                "-movflags",
+                "+faststart",
+                ...metaArgs,
+                finalPath,
+              ]);
+            } else {
+              await runFfmpeg([
+                "-i",
+                rawMuxed,
+                "-c:v",
+                "libx264",
+                "-preset",
+                "veryfast",
+                "-c:a",
+                "aac",
+                "-movflags",
+                "+faststart",
+                ...metaArgs,
+                finalPath,
+              ]);
+            }
+            fs.rmSync(rawMuxed, { force: true });
+          } else {
+            return false;
+          }
+        }
+
+        if (!fs.existsSync(finalPath)) return false;
+        const stat = fs.statSync(finalPath);
+        if (stat.size <= 0) return false;
+
+        const sizeMb = Number((stat.size / (1024 * 1024)).toFixed(1));
+        job.filePath = finalPath;
+        job.filename = finalFilename;
+        job.totalMb = sizeMb;
+        job.downloadedMb = sizeMb;
+        job.percent = 100;
+        job.etaSeconds = 0;
+        job.stage = "complete";
+        notifyJobListeners(job);
+        return true;
+      } catch (fallbackErr: unknown) {
+        if (job.stage === "cancelled") return true;
+        console.error("[/api/ytdlp/download] Piped fallback error:", fallbackErr);
+        return false;
+      }
+    };
+
     try {
       const wrapper = await getYtDlpWrapper();
       const emitter = wrapper.exec(args, {}, abortController.signal);
+      let ytDlpErrorMsg = "";
+      let fallbackTriggered = false;
 
       emitter.on("progress", (progress: Progress) => {
-        if (job.stage === "cancelled") return;
+        if (job.stage === "cancelled" || fallbackTriggered) return;
         const pct = Math.min(99, Math.round(progress.percent ?? job.percent));
         const totalMb = parseSizeToMb(progress.totalSize) || job.totalMb;
         const speedMbps = parseSizeToMb(progress.currentSpeed);
@@ -627,7 +1080,7 @@ export function createYtDlpRouter(): express.Router {
       });
 
       emitter.on("ytDlpEvent", (eventType: string) => {
-        if (job.stage === "cancelled") return;
+        if (job.stage === "cancelled" || fallbackTriggered) return;
         if (
           eventType === "Merger" ||
           eventType === "ExtractAudio" ||
@@ -639,17 +1092,29 @@ export function createYtDlpRouter(): express.Router {
         }
       });
 
-      emitter.on("error", (err: Error) => {
+      const isJobCancelled = () => job.stage === "cancelled";
+
+      emitter.on("error", async (err: Error) => {
+        ytDlpErrorMsg = err.message;
         cleanupInlineCookie();
-        if (job.stage === "cancelled") return;
+        if (isJobCancelled()) return;
+
+        const ytId = extractYouTubeId(validUrl);
+        if (isYouTubeBotBlockError(err.message) && ytId && !fallbackTriggered) {
+          fallbackTriggered = true;
+          const ok = await runYouTubePipedFallback(ytId);
+          if (ok || isJobCancelled()) return;
+        }
+
         job.stage = "error";
         job.error = sanitizeMediaError(err.message);
         notifyJobListeners(job);
       });
 
-      emitter.on("close", (code: number | null) => {
+      emitter.on("close", async (code: number | null) => {
         cleanupInlineCookie();
-        if (job.stage === "cancelled" || job.stage === "error") return;
+        if (isJobCancelled() || job.stage === "error") return;
+
         if (code === 0 && fs.existsSync(jobDir)) {
           const files = fs
             .readdirSync(jobDir)
@@ -670,8 +1135,18 @@ export function createYtDlpRouter(): express.Router {
             return;
           }
         }
+
+        const ytId = extractYouTubeId(validUrl);
+        if (ytId && !fallbackTriggered) {
+          fallbackTriggered = true;
+          const ok = await runYouTubePipedFallback(ytId);
+          if (ok || isJobCancelled()) return;
+        }
+
         job.stage = "error";
-        job.error = "Transfer completed without a playable output file.";
+        job.error = ytDlpErrorMsg
+          ? sanitizeMediaError(ytDlpErrorMsg)
+          : "Transfer completed without a playable output file.";
         notifyJobListeners(job);
       });
 

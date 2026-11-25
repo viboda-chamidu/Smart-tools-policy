@@ -193,7 +193,6 @@ function AppShell() {
                 onDownloadClick={scrollToReleases}
                 onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
                 onOpenBrowser={openBrowserFullscreen}
-                onOpenCommandDeck={() => setCommandDeckOpen(true)}
               />
 
               <AndroidAppShowcase />
