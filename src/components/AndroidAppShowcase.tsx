@@ -1,0 +1,420 @@
+import { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
+import QRCode from "qrcode";
+import { Clock, Smartphone, Volume2, VolumeX } from "lucide-react";
+import {
+  CameraApertureIcon,
+  FilesStorageIcon,
+  MicrophoneWaveIcon,
+  PrivacyShieldIcon,
+  SensorsGyroIcon,
+} from "./LegalAnimatedIcons";
+
+/**
+ * ============================================================================
+ * ANDROID APP RELEASE CONFIGURATION
+ * Update PLAY_STORE_URL when the Google Play Store listing goes live.
+ * ============================================================================
+ */
+export const ANDROID_APP_CONFIG = {
+  appName: "Smart Tools",
+  developerName: "incgo",
+  tagline: "Every pocket utility, camera scanner, audio studio, and local file tool—crafted for speed.",
+  statusLabel: "App Coming Soon",
+  playStoreUrl: "[PLAY_STORE_URL]",
+};
+
+const DEMO_VIDEO_URL =
+  "https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4";
+
+export function AndroidAppShowcase() {
+  const [qrSvg, setQrSvg] = useState<string>("");
+  const [tilt, setTilt] = useState({ rx: 3, ry: -5 });
+  const [comingSoonNotice, setComingSoonNotice] = useState(false);
+  const [isMuted, setIsMuted] = useState(true);
+  const [videoAspect, setVideoAspect] = useState("768 / 576");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  const toggleMute = () => {
+    const nextMuted = !isMuted;
+    setIsMuted(nextMuted);
+    if (videoRef.current) {
+      videoRef.current.muted = nextMuted;
+      if (!nextMuted) {
+        videoRef.current.play().catch(() => {});
+      }
+    }
+  };
+
+  const handleVideoMetadata = (e: React.SyntheticEvent<HTMLVideoElement>) => {
+    const { videoWidth, videoHeight } = e.currentTarget;
+    if (videoWidth > 0 && videoHeight > 0) {
+      setVideoAspect(`${videoWidth} / ${videoHeight}`);
+    }
+  };
+
+  // Auto-generate crisp SVG QR code locally for Desktop visitors
+  useEffect(() => {
+    const targetUrl =
+      ANDROID_APP_CONFIG.playStoreUrl !== "[PLAY_STORE_URL]"
+        ? ANDROID_APP_CONFIG.playStoreUrl
+        : typeof window !== "undefined"
+          ? window.location.origin
+          : "https://play.google.com/store";
+
+    QRCode.toString(targetUrl, {
+      type: "svg",
+      margin: 1,
+      width: 112,
+      color: {
+        dark: "#0F172A",
+        light: "#FFFFFF",
+      },
+    })
+      .then((svg) => setQrSvg(svg))
+      .catch(() => setQrSvg(""));
+  }, []);
+
+  const handlePhonePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setTilt({
+      rx: Number((-ny * 10).toFixed(2)),
+      ry: Number((nx * 12).toFixed(2)),
+    });
+  };
+
+  const resetPhoneTilt = () => setTilt({ rx: 3, ry: -5 });
+
+  const handleDownloadAction = () => {
+    setComingSoonNotice(true);
+  };
+
+  return (
+    <>
+      <section
+        id="android-app"
+        className="relative overflow-hidden border-t border-[var(--border-subtle)] py-20 transition-colors duration-200"
+      >
+        {/* Subtle Apple-style Blue/Cyan Ambient Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-10 left-1/2 h-[420px] w-[720px] -translate-x-1/2 rounded-full opacity-30 blur-3xl dark:opacity-20"
+          style={{
+            background:
+              "radial-gradient(circle at 50% 50%, rgba(14,165,233,0.42), rgba(56,189,248,0.22) 55%, transparent 80%)",
+          }}
+        />
+
+        <div className="relative mx-auto max-w-[1200px] px-6">
+          {/* Hero Split: Direct Download + QR vs 3D-Tilting Mobile Device Screen */}
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-6 space-y-6"
+            >
+              <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{ANDROID_APP_CONFIG.statusLabel} · Google Play</span>
+              </div>
+
+              <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
+                {ANDROID_APP_CONFIG.appName} for Android.{" "}
+                <span className="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
+                  Coming soon.
+                </span>
+              </h2>
+
+              <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+                {ANDROID_APP_CONFIG.tagline} Built by {ANDROID_APP_CONFIG.developerName}{" "}
+                with instant offline utilities and privacy-first local processing.
+              </p>
+
+              {/* Direct Download CTA + Desktop QR Code Card */}
+              <div className="flex flex-wrap items-center gap-5 pt-2">
+                <div className="space-y-2.5">
+                  <button
+                    type="button"
+                    onClick={handleDownloadAction}
+                    className="inline-flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-slate-950 px-6 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 cursor-pointer"
+                  >
+                    {/* Google Play SVG Emblem */}
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="h-6 w-6 shrink-0"
+                      aria-hidden="true"
+                    >
+                      <path
+                        fill="#34A853"
+                        d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"
+                      />
+                      <path
+                        fill="#FBBC04"
+                        d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z"
+                      />
+                      <path
+                        fill="#EA4335"
+                        d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z"
+                      />
+                      <path
+                        fill="#4285F4"
+                        d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z"
+                      />
+                    </svg>
+                    <div>
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">
+                        Coming Soon on
+                      </span>
+                      <span className="block text-sm font-bold leading-tight">
+                        Google Play
+                      </span>
+                    </div>
+                  </button>
+
+                  {comingSoonNotice && (
+                    <p className="text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
+                      {ANDROID_APP_CONFIG.appName} for Android is launching soon on Google
+                      Play. Explore our live web tools right below.
+                    </p>
+                  )}
+                </div>
+
+                {/* Desktop-Only Frosted Glass Auto-Generated QR Card */}
+                <div className="hidden md:flex items-center gap-4 rounded-3xl border border-[var(--border-subtle)] glass-surface p-3.5 shadow-[var(--shadow-card)]">
+                  <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner">
+                    {qrSvg ? (
+                      <div
+                        aria-label="QR code for Android app coming soon"
+                        className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
+                        dangerouslySetInnerHTML={{ __html: qrSvg }}
+                      />
+                    ) : (
+                      <Smartphone className="h-7 w-7 text-slate-400" />
+                    )}
+                  </div>
+                  <div className="max-w-[165px] space-y-1 pr-2">
+                    <p className="text-xs font-bold text-[var(--text-primary)]">
+                      Scan with your phone to download
+                    </p>
+                    <p className="text-[11px] leading-snug text-[var(--text-muted)]">
+                      Android release coming soon — bookmark this link on mobile.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Right Column: 3D-Tilting Mobile Device Screen Playing Native-Resolution Loop */}
+            <motion.div
+              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-6 flex justify-center"
+              style={{ perspective: "1100px" }}
+              onPointerMove={handlePhonePointerMove}
+              onPointerLeave={resetPhoneTilt}
+            >
+              <div
+                className="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-200 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl"
+                style={{
+                  transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                  transformStyle: "preserve-3d",
+                }}
+              >
+                {/* Landscape Front Camera / Speaker Pill on Left Bezel */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                  <span className="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800" />
+                </div>
+
+                {/* Edge-to-Edge Mobile Display Matched to Native Video Resolution */}
+                <div
+                  className="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner"
+                  style={{ aspectRatio: videoAspect }}
+                >
+                  <video
+                    ref={videoRef}
+                    src={DEMO_VIDEO_URL}
+                    autoPlay
+                    loop
+                    muted={isMuted}
+                    playsInline
+                    preload="auto"
+                    onLoadedMetadata={handleVideoMetadata}
+                    className="h-full w-full object-contain"
+                  />
+
+                  {/* Interactive Mute / Unmute Button */}
+                  <button
+                    type="button"
+                    onClick={toggleMute}
+                    aria-label={isMuted ? "Unmute app preview video" : "Mute app preview video"}
+                    aria-pressed={!isMuted}
+                    className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:bg-slate-900/90 hover:scale-105 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                  >
+                    {isMuted ? (
+                      <>
+                        <VolumeX className="h-3.5 w-3.5 text-slate-300" />
+                        <span>Unmute</span>
+                      </>
+                    ) : (
+                      <>
+                        <Volume2 className="h-3.5 w-3.5 text-sky-400" />
+                        <span>Mute</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+
+          {/* Apple-Style Bento Grid Feature Showcase */}
+          <div className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-6">
+            {/* Card 1 (Large): Smart Audio & Voice */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -4 }}
+              className="group md:col-span-4 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+            >
+              <MicrophoneWaveIcon className="h-14 w-14" />
+              <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
+                Smart Audio &amp; Voice
+              </h3>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                Explicit Microphone access powers crisp voice memos, acoustic tools, and
+                real-time waveform capture—strictly active only while you record.
+              </p>
+            </motion.article>
+
+            {/* Card 2: Pro Camera & Vision */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -4 }}
+              className="group md:col-span-2 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+            >
+              <CameraApertureIcon className="h-14 w-14" />
+              <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
+                Pro Camera &amp; Vision
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Opt-in Camera control for instant QR scanning, document capture, and visual
+                text extraction without background access.
+              </p>
+            </motion.article>
+
+            {/* Card 3: Instant File Management */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -4 }}
+              className="group md:col-span-3 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+            >
+              <FilesStorageIcon className="h-14 w-14" />
+              <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
+                Instant File Management
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Scoped Files &amp; Storage permissions let you import, compress, convert,
+                and export media cleanly through Android&apos;s native file picker.
+              </p>
+            </motion.article>
+
+            {/* Card 4: Precision Motion Sensors */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -4 }}
+              className="group md:col-span-3 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+            >
+              <SensorsGyroIcon className="h-14 w-14" />
+              <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
+                Precision Motion Sensors
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+                Real-time accelerometer, gyroscope, and orientation telemetry processed
+                strictly in volatile memory for field and level utilities.
+              </p>
+            </motion.article>
+
+            {/* Card 5 (Wide): Privacy First & Local Processing */}
+            <motion.article
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.15 }}
+              transition={{ duration: 0.44, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
+              whileHover={{ y: -3 }}
+              className="group md:col-span-6 flex flex-col gap-5 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <PrivacyShieldIcon className="h-14 w-14 shrink-0" />
+                <div>
+                  <h3 className="font-display-vice text-2xl font-bold text-[var(--text-primary)]">
+                    Privacy First &amp; Local Processing
+                  </h3>
+                  <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Designed by {ANDROID_APP_CONFIG.developerName} so your files, voice
+                    clips, and sensor readings stay on your device. Every permission is
+                    revocable anytime in Android Settings.
+                  </p>
+                </div>
+              </div>
+              <a
+                href="/landing.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
+              >
+                Open Standalone Page
+              </a>
+            </motion.article>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile-Only Sticky Bottom Bar */}
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.45, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+        className="fixed inset-x-4 bottom-4 z-30 md:hidden"
+      >
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] glass-surface px-4 py-2.5 shadow-xl">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-bold text-[var(--text-primary)]">
+              {ANDROID_APP_CONFIG.appName}
+            </p>
+            <p className="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">
+              Android App · Coming Soon
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDownloadAction}
+            className="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950 cursor-pointer"
+          >
+            Download App
+          </button>
+        </div>
+      </motion.div>
+    </>
+  );
+}

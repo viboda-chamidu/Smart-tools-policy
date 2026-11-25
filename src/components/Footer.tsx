@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "motion/react";
 import { ArrowUp, Check, Download, Globe, Smartphone } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import type { LegalSection } from "./LegalPage";
@@ -40,13 +41,13 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
     {
       id: "apk",
       title: "Android APK",
-      detail: "ARM64 Universal · 28.4 MB",
+      detail: "Coming Soon · ARM64 Universal",
       icon: Smartphone,
     },
     {
       id: "play",
       title: "Google Play",
-      detail: "Android 11+ · Auto-updates",
+      detail: "Coming Soon · Android 11+",
       icon: Download,
     },
     {
@@ -60,11 +61,17 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
   return (
     <footer
       id="releases"
-      className="relative z-10 border-t border-[var(--border-subtle)] glass-surface pt-16 pb-12 transition-colors duration-200"
+      className="relative z-10 border-t border-[var(--border-subtle)] glass-surface pt-16 pb-24 md:pb-12 transition-colors duration-200"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         {/* GTA-Styled Vice City Release Banner */}
-        <div className="vice-gradient-border rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 sm:p-10">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.15 }}
+          transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+          className="vice-gradient-border rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 sm:p-10"
+        >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl space-y-2">
               <button
@@ -78,7 +85,7 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
               </button>
 
               <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl">
-                Take Smart Tools Suite everywhere
+                Take Smart Tools everywhere
               </h2>
               <p className="text-sm leading-relaxed text-[var(--text-secondary)]">
                 Install the native Android package, sync via Google Play, or pin the
@@ -123,11 +130,11 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
             <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-xs text-[var(--text-secondary)]">
               <span>
                 {selectedPlatform === "apk" &&
-                  "Prepared SmartToolsSuite-v4.2.0-arm64.apk checksum package for sideloading."}
+                  "Smart Tools Android APK is coming soon. Sideloading packages will be published here at launch."}
                 {selectedPlatform === "play" &&
-                  "Google Play release channel selected (Build 42008 · Public Leonida Track)."}
+                  "Smart Tools on Google Play is coming soon. Official Android release is currently in preparation."}
                 {selectedPlatform === "pwa" &&
-                  "Use your browser's Install App menu icon in the address bar to pin Smart Tools Suite."}
+                  "Use your browser's Install App menu icon in the address bar to pin Smart Tools."}
               </span>
               <button
                 type="button"
@@ -164,16 +171,16 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
               ))}
             </div>
           )}
-        </div>
+        </motion.div>
 
         {/* Bottom Legal, Theme Toggle & Scroll-to-Top Row */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-8 text-xs text-[var(--text-muted)] sm:flex-row">
           <div className="flex flex-wrap items-center gap-4">
             <span className="font-display-vice text-base font-bold text-[var(--text-primary)]">
-              Smart Tools Suite
+              Smart Tools
             </span>
             <span aria-hidden="true">·</span>
-            <span>© 2026 Smart Tools Suite</span>
+            <span>© 2026 incgo</span>
             <span aria-hidden="true">·</span>
             <a
               href="/privacy"

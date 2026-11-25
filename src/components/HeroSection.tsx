@@ -84,32 +84,47 @@ export function HeroSection({
       <div className="relative mx-auto max-w-[1200px] px-6 pt-10 pb-16 lg:pt-16 lg:pb-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Narrative Column */}
-          <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="lg:col-span-6 space-y-6"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="lg:col-span-6 space-y-6">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-wrap items-center justify-between gap-4"
+            >
               <p className="text-sm font-medium tracking-wide text-[var(--text-secondary)]">
                 Leonida Edition <span aria-hidden="true">·</span> Android, Desktop &amp; Web
               </p>
               <ThemeToggle />
-            </div>
+            </motion.div>
 
-            <h1 className="font-display-vice text-[clamp(2.65rem,5vw,4.25rem)] font-bold leading-[1.02] tracking-tight text-[var(--text-primary)] text-balance">
+            <motion.h1
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
+              className="font-display-vice text-[clamp(2.65rem,5vw,4.25rem)] font-bold leading-[1.02] tracking-tight text-[var(--text-primary)] text-balance"
+            >
               Every daily utility,{" "}
               <span className="vice-gradient-text">built for daylight speed.</span>
-            </h1>
+            </motion.h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
-              Smart Tools Suite unites 50+ everyday converters, lossless media capture, a
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+              className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg"
+            >
+              Smart Tools unites 50+ everyday converters, lossless media capture, a
               4K media downloader, and a live Google-grounded AI web browser inside one
               glassmorphic workspace.
-            </p>
+            </motion.p>
 
             {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-3.5 pt-1">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="flex flex-wrap items-center gap-3.5 pt-1"
+            >
               <button
                 type="button"
                 onClick={onDownloadClick}
@@ -138,10 +153,15 @@ export function HeroSection({
                   ⌘K
                 </kbd>
               </button>
-            </div>
+            </motion.div>
 
             {/* Clean Tabular Stats Strip */}
-            <dl className="grid grid-cols-3 gap-4 border-t border-[var(--border-subtle)] pt-7 sm:gap-8">
+            <motion.dl
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.48, delay: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="grid grid-cols-3 gap-4 border-t border-[var(--border-subtle)] pt-7 sm:gap-8"
+            >
               <div>
                 <dt className="text-xs font-medium text-[var(--text-muted)]">
                   Smart Utilities
@@ -166,8 +186,8 @@ export function HeroSection({
                   {searchLatencyMs}% Live
                 </dd>
               </div>
-            </dl>
-          </motion.div>
+            </motion.dl>
+          </div>
 
           {/* Right Column: Interactive Floating 3D Device Mockup */}
           <motion.div
@@ -196,7 +216,7 @@ export function HeroSection({
                     <span className="h-2.5 w-2.5 rounded-full bg-[#00B4D8]" />
                   </div>
                   <span className="font-mono text-[11px] font-medium text-[var(--text-muted)]">
-                    smart-tools-suite.app
+                    smart-tools.app
                   </span>
                   <button
                     type="button"

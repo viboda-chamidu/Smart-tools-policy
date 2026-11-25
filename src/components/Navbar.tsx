@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "motion/react";
 import { Menu, X } from "lucide-react";
 
 interface NavbarProps {
@@ -10,14 +11,19 @@ export function Navbar({ onDownloadClick, onOpenBrowser }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 w-full glass-surface border-b border-[var(--border-subtle)] transition-colors duration-200">
+    <motion.header
+      initial={{ opacity: 0, y: -14 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className="sticky top-0 z-40 w-full glass-surface border-b border-[var(--border-subtle)] transition-colors duration-200"
+    >
       <div className="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-3.5">
         {/* Zone 1: Single-element brand wordmark */}
         <a
           href="#top"
           className="font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF2A85]"
         >
-          Smart Tools Suite
+          Smart Tools
         </a>
 
         {/* Zone 2: Concise single-line navigation links */}
@@ -112,6 +118,6 @@ export function Navbar({ onDownloadClick, onOpenBrowser }: NavbarProps) {
           </a>
         </nav>
       )}
-    </header>
+    </motion.header>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeftRight,
   Compass,
@@ -133,7 +134,7 @@ export function CommandDeckModal({
       },
       {
         id: "ai-extractor",
-        label: "AI Text & Entity Extractor",
+        label: "Text & Entity Extractor",
         description: "Extract structured summaries and entities from messy text",
         category: "Smart Tool",
         icon: ScanText,
@@ -213,8 +214,6 @@ export function CommandDeckModal({
     }
   }, [filtered.length, selectedIndex]);
 
-  if (!open) return null;
-
   const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -233,16 +232,30 @@ export function CommandDeckModal({
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/55 p-4 pt-16 sm:pt-24 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Smart Tool Command Deck"
-    >
-      <div className="vice-gradient-border w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl">
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          key="command-deck-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          className="fixed inset-0 z-50 flex items-start justify-center bg-slate-950/55 p-4 pt-16 sm:pt-24 backdrop-blur-sm"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) onClose();
+          }}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Smart Tool Command Deck"
+        >
+          <motion.div
+            key="command-deck-card"
+            initial={{ opacity: 0, y: -12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.97 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="vice-gradient-border w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
+          >
         {/* Search Input Row */}
         <div className="flex items-center gap-3 border-b border-[var(--border-subtle)] px-4 py-3.5">
           <Search className="h-4 w-4 shrink-0 text-[#FF2A85]" />
@@ -333,7 +346,9 @@ export function CommandDeckModal({
             <span>Esc Close</span>
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

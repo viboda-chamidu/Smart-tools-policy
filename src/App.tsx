@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion, MotionConfig } from "motion/react";
 import { ThemeProvider, useTheme } from "./context/ThemeContext";
 import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { Navbar } from "./components/Navbar";
@@ -10,6 +11,7 @@ import { AiWebBrowser } from "./components/AiWebBrowser";
 import { AuroraCloudBackground } from "./components/AuroraCloudBackground";
 import { CommandDeckModal } from "./components/CommandDeckModal";
 import { LegalPage, type LegalSection } from "./components/LegalPage";
+import { AndroidAppShowcase } from "./components/AndroidAppShowcase";
 import { Footer } from "./components/Footer";
 
 function readLegalRouteFromLocation(): LegalSection | null {
@@ -127,7 +129,7 @@ function AppShell() {
   );
 
   const scrollToReleases = useCallback(() => {
-    scrollToSection("releases");
+    scrollToSection("android-app");
   }, [scrollToSection]);
 
   const handleEscape = useCallback(() => {
@@ -149,52 +151,74 @@ function AppShell() {
   });
 
   return (
-    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
-      <AuroraCloudBackground />
+    <LayoutGroup>
+      <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
+        <AuroraCloudBackground />
 
-      {legalSection ? (
-        <LegalPage
-          initialSection={legalSection}
-          onBackToApp={closeLegal}
-          onNavigateSection={(sec) => {
-            const nextPath = sec === "terms" ? "/terms" : "/privacy";
-            if (window.location.pathname !== nextPath) {
-              window.history.replaceState(null, "", nextPath);
-            }
-          }}
-        />
-      ) : (
-        <>
-          <Navbar
-            onDownloadClick={scrollToReleases}
-            onOpenBrowser={openBrowserFullscreen}
-          />
-
-          <main className="relative z-10">
-            <HeroSection
+      <AnimatePresence mode="wait">
+        {legalSection ? (
+          <motion.div
+            key="legal-view"
+            initial={{ opacity: 0, y: 18, scale: 0.99 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -12, scale: 0.99 }}
+            transition={{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <LegalPage
+              initialSection={legalSection}
+              onBackToApp={closeLegal}
+              onNavigateSection={(sec) => {
+                const nextPath = sec === "terms" ? "/terms" : "/privacy";
+                if (window.location.pathname !== nextPath) {
+                  window.history.replaceState(null, "", nextPath);
+                }
+              }}
+            />
+          </motion.div>
+        ) : (
+          <motion.div
+            key="main-view"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <Navbar
               onDownloadClick={scrollToReleases}
-              onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
               onOpenBrowser={openBrowserFullscreen}
-              onOpenCommandDeck={() => setCommandDeckOpen(true)}
             />
 
-            <SmartToolsShowcase onSelectTool={setActiveTool} />
+            <main className="relative z-10">
+              <HeroSection
+                onDownloadClick={scrollToReleases}
+                onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
+                onOpenBrowser={openBrowserFullscreen}
+                onOpenCommandDeck={() => setCommandDeckOpen(true)}
+              />
 
-            <YtDlpDownloader />
+              <AndroidAppShowcase />
 
-            <AiWebBrowser
-              isFullscreen={browserFullscreen}
-              onOpenFullscreen={openBrowserFullscreen}
-              onCloseFullscreen={closeBrowserFullscreen}
+              <SmartToolsShowcase
+                activeToolId={activeTool}
+                onSelectTool={setActiveTool}
+              />
+
+              <YtDlpDownloader />
+
+              <AiWebBrowser
+                isFullscreen={browserFullscreen}
+                onOpenFullscreen={openBrowserFullscreen}
+                onCloseFullscreen={closeBrowserFullscreen}
+              />
+            </main>
+
+            <Footer
+              onOpenBrowser={openBrowserFullscreen}
+              onOpenLegal={openLegal}
             />
-          </main>
-
-          <Footer
-            onOpenBrowser={openBrowserFullscreen}
-            onOpenLegal={openLegal}
-          />
-        </>
-      )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <ToolModal toolId={activeTool} onClose={() => setActiveTool(null)} />
 
@@ -209,14 +233,17 @@ function AppShell() {
         onJumpToSection={scrollToSection}
         onOpenLegal={openLegal}
       />
-    </div>
+      </div>
+    </LayoutGroup>
   );
 }
 
 export default function App() {
   return (
-    <ThemeProvider>
-      <AppShell />
-    </ThemeProvider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <AppShell />
+      </ThemeProvider>
+    </MotionConfig>
   );
 }

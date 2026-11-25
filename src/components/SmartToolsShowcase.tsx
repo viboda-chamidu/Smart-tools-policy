@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import type { ToolId } from "./ToolModal";
 
-type FilterCategory = "All" | "Media" | "Files" | "Converters" | "AI";
+type FilterCategory = "All" | "Media" | "Files" | "Converters";
 
 interface ToolCardItem {
   id: ToolId;
@@ -93,11 +93,11 @@ const TOOL_CARDS: ToolCardItem[] = [
   },
   {
     id: "ai-extractor",
-    title: "AI Text & Entity Extractor",
+    title: "Text & Entity Extractor",
     description:
       "Turn raw invoices, meeting notes, or cluttered logs into clean summaries and structured key-value fields.",
-    category: "AI",
-    meta: "Gemini Powered · Structured Output",
+    category: "Files",
+    meta: "Smart Parser · Structured Output",
     spanClass: "md:col-span-2",
     accentGradient:
       "from-[#FF2A85]/10 via-[#FF9E00]/6 to-transparent dark:from-[#FF2A85]/14 dark:via-[#FF9E00]/8 dark:to-transparent",
@@ -107,12 +107,16 @@ const TOOL_CARDS: ToolCardItem[] = [
 ];
 
 interface SmartToolsShowcaseProps {
+  activeToolId: ToolId | null;
   onSelectTool: (toolId: ToolId) => void;
 }
 
-export function SmartToolsShowcase({ onSelectTool }: SmartToolsShowcaseProps) {
+export function SmartToolsShowcase({
+  activeToolId,
+  onSelectTool,
+}: SmartToolsShowcaseProps) {
   const [activeFilter, setActiveFilter] = useState<FilterCategory>("All");
-  const categories: FilterCategory[] = ["All", "Media", "Files", "Converters", "AI"];
+  const categories: FilterCategory[] = ["All", "Media", "Files", "Converters"];
 
   const filteredTools =
     activeFilter === "All"
@@ -121,7 +125,13 @@ export function SmartToolsShowcase({ onSelectTool }: SmartToolsShowcaseProps) {
 
   return (
     <section id="tools" className="mx-auto max-w-[1200px] px-6 py-20">
-      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+      <motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.25 }}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
+      >
         <div className="max-w-2xl space-y-2.5">
           <p className="text-sm font-semibold text-[#DB2777] dark:text-[#F472B6]">
             01. Interactive Bento Utilities
@@ -161,7 +171,7 @@ export function SmartToolsShowcase({ onSelectTool }: SmartToolsShowcaseProps) {
             );
           })}
         </div>
-      </div>
+      </motion.div>
 
       {/* Asymmetric Bento Grid */}
       <div className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -169,40 +179,66 @@ export function SmartToolsShowcase({ onSelectTool }: SmartToolsShowcaseProps) {
           const Icon = tool.icon;
           const span =
             activeFilter === "All" ? tool.spanClass : "md:col-span-1";
+          const isExpanded = activeToolId === tool.id;
+
+          if (isExpanded) {
+            return (
+              <div
+                key={tool.id}
+                aria-hidden="true"
+                className={`pointer-events-none flex flex-col justify-between rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/35 p-6 opacity-35 ${span}`}
+              >
+                <div>
+                  <div className="h-11 w-11" />
+                  <h3 className="mt-5 font-display-vice text-2xl font-bold tracking-tight">
+                    {tool.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed">
+                    {tool.description}
+                  </p>
+                </div>
+                <div className="mt-6 pt-3.5 text-xs">{tool.meta}</div>
+              </div>
+            );
+          }
 
           return (
             <motion.button
               key={tool.id}
+              layoutId={`tool-shell-${tool.id}`}
               type="button"
               onClick={() => onSelectTool(tool.id)}
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.2 }}
               transition={{
-                duration: 0.35,
-                delay: index * 0.05,
-                ease: [0.16, 1, 0.3, 1],
+                layout: { type: "spring", stiffness: 320, damping: 30, mass: 0.85 },
+                opacity: { duration: 0.32, delay: index * 0.04 },
+                y: { duration: 0.35, delay: index * 0.04, ease: [0.16, 1, 0.3, 1] },
               }}
-              whileHover={{ y: -4, rotateX: 1.5, rotateY: -1.5 }}
-              className={`vice-gradient-border group relative flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] bg-gradient-to-br ${tool.accentGradient} p-6 text-left shadow-xs transition-all duration-200 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF2A85] ${span}`}
-              style={{ transformStyle: "preserve-3d" }}
+              whileHover={{ y: -4 }}
+              className={`vice-gradient-border group relative flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] bg-gradient-to-br ${tool.accentGradient} p-6 text-left shadow-xs transition-shadow duration-200 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF2A85] ${span}`}
             >
               <div>
                 <div className="flex items-center justify-between gap-4">
-                  <div
+                  <motion.div
+                    layoutId={`tool-icon-${tool.id}`}
                     className={`inline-flex h-11 w-11 items-center justify-center rounded-xl ${tool.iconBg}`}
                   >
                     <Icon className="h-5 w-5" />
-                  </div>
+                  </motion.div>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--text-muted)] transition-colors group-hover:text-[var(--text-primary)]">
                     Open Tool
                     <ArrowUpRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </span>
                 </div>
 
-                <h3 className="mt-5 font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)]">
+                <motion.h3
+                  layoutId={`tool-title-${tool.id}`}
+                  className="mt-5 font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)]"
+                >
                   {tool.title}
-                </h3>
+                </motion.h3>
                 <p className="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
                   {tool.description}
                 </p>

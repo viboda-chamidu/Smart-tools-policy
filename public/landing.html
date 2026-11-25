@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>[YOUR APP NAME] — Android App Landing Page</title>
+  <meta name="description" content="[YOUR APP NAME] for Android — Coming Soon on Google Play." />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Lightweight QR Code Generator (QRious CDN with local SVG fallback) -->
+  <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+
+    /* Apple-inspired Frosted Glass */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .dark .glass-card {
+      background: rgba(15, 23, 42, 0.68);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    /* Scroll Fade-Up Animation */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Custom Apple-Style Animated SVG Keyframes */
+    @keyframes waveBar {
+      0%, 100% { transform: scaleY(0.45); }
+      50% { transform: scaleY(1); }
+    }
+    @keyframes aperturePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(0.88) rotate(18deg); }
+    }
+    @keyframes docFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes gyroSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    @keyframes shieldPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.05); opacity: 0.9; }
+    }
+
+    .anim-wave-1 { animation: waveBar 1.15s ease-in-out infinite; transform-origin: center; }
+    .anim-wave-2 { animation: waveBar 1.15s ease-in-out 0.2s infinite; transform-origin: center; }
+    .anim-wave-3 { animation: waveBar 1.15s ease-in-out 0.4s infinite; transform-origin: center; }
+    .anim-aperture { animation: aperturePulse 3.6s ease-in-out infinite; transform-origin: center; }
+    .anim-doc { animation: docFloat 3.2s ease-in-out infinite; }
+    .anim-gyro { animation: gyroSpin 9s linear infinite; transform-origin: center; }
+    .anim-gyro-rev { animation: gyroSpin 12s linear infinite reverse; transform-origin: center; }
+    .anim-shield { animation: shieldPulse 3.2s ease-in-out infinite; transform-origin: center; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .anim-wave-1, .anim-wave-2, .anim-wave-3, .anim-aperture,
+      .anim-doc, .anim-gyro, .anim-gyro-rev, .anim-shield {
+        animation: none !important;
+      }
+      .reveal-on-scroll {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-sky-500/20 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+
+  <!-- Subtle Glowing Blue/Cyan Ambient Background -->
+  <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
+    <div class="absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-sky-400/20 blur-[90px] dark:bg-sky-500/15"></div>
+    <div class="absolute top-1/3 right-[-10%] h-[460px] w-[540px] rounded-full bg-cyan-300/20 blur-[85px] dark:bg-cyan-500/12"></div>
+    <div class="absolute -bottom-32 left-[-8%] h-[420px] w-[520px] rounded-full bg-blue-500/15 blur-[90px] dark:bg-indigo-500/15"></div>
+  </div>
+
+  <!-- Sticky Top Navigation Bar -->
+  <header class="sticky top-0 z-40 glass-card border-b border-slate-900/10 dark:border-slate-800/80">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
+      <a href="#top" class="flex items-center gap-2.5 text-base font-bold tracking-tight">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-xs font-extrabold text-white shadow-sm">
+          ST
+        </span>
+        <span data-placeholder="appName">[YOUR APP NAME]</span>
+      </a>
+
+      <nav class="hidden sm:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
+        <a href="#features" class="hover:text-slate-950 dark:hover:text-white transition-colors">Features</a>
+        <a href="#download" class="hover:text-slate-950 dark:hover:text-white transition-colors">Download</a>
+        <a href="privacy.html" class="hover:text-slate-950 dark:hover:text-white transition-colors">Privacy</a>
+        <a href="tos.html" class="hover:text-slate-950 dark:hover:text-white transition-colors">Terms</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="Toggle dark and light theme"
+          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-900/10 bg-white/80 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer transition-colors"
+        >
+          <span id="themeIconSun" class="hidden text-amber-400">☀</span>
+          <span id="themeIconMoon" class="text-slate-700 dark:text-slate-200">☾</span>
+        </button>
+
+        <a
+          href="#download"
+          class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 transition-colors"
+        >
+          App Coming Soon
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="relative z-10 pb-24 md:pb-10">
+    <!-- 1. Hero Section & Direct Download -->
+    <section id="download" class="mx-auto max-w-6xl px-5 pt-14 pb-20 sm:px-8 lg:pt-20">
+      <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+        <!-- Left Hero Copy + Google Play + Desktop QR -->
+        <div class="lg:col-span-6 space-y-6">
+          <div class="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">
+            <span class="h-2 w-2 rounded-full bg-sky-500 animate-pulse"></span>
+            <span>Android Release · App Coming Soon</span>
+          </div>
+
+          <h1 class="text-4xl font-extrabold tracking-tight sm:text-6xl leading-[1.05]">
+            <span data-placeholder="appName">[YOUR APP NAME]</span>
+            <span class="block bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
+              Utility, refined. Coming soon.
+            </span>
+          </h1>
+
+          <p class="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
+            [APP_TAGLINE: Smart voice capture, camera scanning, instant file tools, and precision motion sensors—engineered for effortless speed on Android.]
+          </p>
+
+          <!-- Download Button + Desktop Frosted QR Card -->
+          <div class="flex flex-wrap items-center gap-5 pt-2">
+            <div>
+              <a
+                id="playStoreLink"
+                href="[PLAY_STORE_URL]"
+                data-coming-soon="true"
+                class="inline-flex items-center gap-3.5 rounded-2xl bg-slate-950 px-6 py-3.5 text-white shadow-lg shadow-sky-500/10 transition-transform duration-150 hover:-translate-y-0.5 dark:bg-white dark:text-slate-950"
+              >
+                <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0" aria-hidden="true">
+                  <path fill="#34A853" d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"/>
+                  <path fill="#FBBC04" d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z"/>
+                  <path fill="#EA4335" d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z"/>
+                  <path fill="#4285F4" d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z"/>
+                </svg>
+                <span>
+                  <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-75">App Coming Soon</span>
+                  <span class="block text-sm font-bold leading-tight">Get it on Google Play</span>
+                </span>
+              </a>
+              <p id="comingSoonToast" class="hidden mt-2 text-xs font-semibold text-sky-600 dark:text-sky-400">
+                App Coming Soon — Google Play release link will open once published.
+              </p>
+            </div>
+
+            <!-- Desktop-Only QR Code Card -->
+            <div class="hidden md:flex items-center gap-4 glass-card rounded-3xl p-3.5 shadow-xl">
+              <div class="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner flex items-center justify-center">
+                <canvas id="qrCanvas" class="h-full w-full"></canvas>
+              </div>
+              <div class="max-w-[160px] space-y-1 pr-2">
+                <p class="text-xs font-bold">Scan with your phone to download</p>
+                <p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
+                  Android release coming soon on Google Play.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: 3D-Tilting Mobile Device Screen Playing Looping Video -->
+        <div id="phoneStage" class="lg:col-span-6 flex justify-center" style="perspective: 1100px;">
+          <div
+            id="phoneCard"
+            class="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-150 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl"
+            style="transform-style: preserve-3d; transform: rotateX(3deg) rotateY(-5deg);"
+          >
+            <div aria-hidden="true" class="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5">
+              <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+              <span class="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800"></span>
+            </div>
+
+            <div id="videoScreenWrap" class="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner" style="aspect-ratio: 768 / 576;">
+              <video
+                id="demoVideo"
+                src="https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4"
+                autoplay
+                loop
+                muted
+                playsinline
+                preload="auto"
+                class="h-full w-full object-contain"
+              ></video>
+
+              <button
+                id="videoMuteBtn"
+                type="button"
+                aria-label="Unmute app preview video"
+                class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 hover:bg-slate-900/90 cursor-pointer"
+              >
+                <span id="muteLabel">Unmute</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Apple-Style Bento Grid Feature Showcase -->
+    <section id="features" class="mx-auto max-w-6xl px-5 py-12 sm:px-8">
+      <div class="max-w-2xl space-y-2 mb-10 reveal-on-scroll">
+        <p class="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">Architecture &amp; Capabilities</p>
+        <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Designed for clarity, speed, and privacy.</h2>
+      </div>
+
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <!-- Card 1 (Large): Smart Audio & Voice -->
+        <article class="reveal-on-scroll md:col-span-2 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
+          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-rose-500/10 dark:fill-rose-400/15"/>
+            <rect x="11" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="anim-wave-1"/>
+            <rect x="15" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="anim-wave-2"/>
+            <rect x="30.6" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="anim-wave-2"/>
+            <rect x="34.6" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="anim-wave-3"/>
+            <rect x="20" y="11" width="8" height="15" rx="4" fill="#F43F5E"/>
+            <path d="M17.5 23.5C17.5 27.1 20.4 30 24 30C27.6 30 30.5 27.1 30.5 23.5M24 30V35.5M20.5 35.5H27.5" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <h3 class="mt-5 text-2xl font-bold tracking-tight">Smart Audio &amp; Voice</h3>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Explicit Microphone permission powers studio-clear voice memos, sound capture, and real-time audio meters—active strictly when you press record.
+          </p>
+        </article>
+
+        <!-- Card 2: Pro Camera & Vision -->
+        <article class="reveal-on-scroll glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
+          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-indigo-500/10 dark:fill-indigo-400/15"/>
+            <path d="M12 18.5C12 16.8 13.3 15.5 15 15.5H17.5L19.4 12.8C19.8 12.3 20.4 12 21 12H27C27.6 12 28.2 12.3 28.6 12.8L30.5 15.5H33C34.7 15.5 36 16.8 36 18.5V32.5C36 34.2 34.7 35.5 33 35.5H15C13.3 35.5 12 34.2 12 32.5V18.5Z" stroke="#6366F1" stroke-width="2"/>
+            <circle cx="24" cy="25" r="6.2" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="6 3" class="anim-aperture"/>
+            <circle cx="24" cy="25" r="2.6" fill="#6366F1"/>
+          </svg>
+          <h3 class="mt-5 text-2xl font-bold tracking-tight">Pro Camera &amp; Vision</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Opt-in Camera access enables instant QR/barcode scanning, document capture, and visual text extraction under your direct control.
+          </p>
+        </article>
+
+        <!-- Card 3: Instant File Management -->
+        <article class="reveal-on-scroll glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
+          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-amber-500/10 dark:fill-amber-400/15"/>
+            <g class="anim-doc">
+              <rect x="17" y="10.5" width="16" height="14" rx="2.5" class="fill-white dark:fill-slate-900" stroke="#F59E0B" stroke-width="1.8"/>
+              <path d="M20.5 14.5H29.5M20.5 18H27" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
+            </g>
+            <path d="M11 19C11 17.3 12.3 16 14 16H19.8L22.2 18.8H34C35.7 18.8 37 20.1 37 21.8V33C37 34.7 35.7 36 34 36H14C12.3 36 11 34.7 11 33V19Z" fill="#F59E0B"/>
+          </svg>
+          <h3 class="mt-5 text-2xl font-bold tracking-tight">Instant File Management</h3>
+          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Scoped Files &amp; Storage access lets you import, compress, convert, and save documents seamlessly via Android file pickers.
+          </p>
+        </article>
+
+        <!-- Card 4: Precision Motion Sensors -->
+        <article class="reveal-on-scroll md:col-span-2 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
+          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-emerald-500/10 dark:fill-emerald-400/15"/>
+            <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(-32 24 24)" stroke="#10B981" stroke-width="2" class="anim-gyro"/>
+            <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(32 24 24)" stroke="#06B6D4" stroke-width="2" class="anim-gyro-rev"/>
+            <circle cx="24" cy="24" r="3.4" fill="#10B981"/>
+          </svg>
+          <h3 class="mt-5 text-2xl font-bold tracking-tight">Precision Motion Sensors</h3>
+          <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+            Accelerometer, gyroscope, and orientation sensor telemetry evaluated locally in memory for precision level and measurement tools.
+          </p>
+        </article>
+
+        <!-- Card 5 (Wide): Privacy First & Local Processing -->
+        <article class="reveal-on-scroll md:col-span-3 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl flex flex-col sm:flex-row sm:items-center gap-6">
+          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14 shrink-0" aria-hidden="true">
+            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-sky-500/10 dark:fill-sky-400/15"/>
+            <path d="M24 7.5L11.5 12.6V22.2C11.5 30.2 16.8 37.3 24 39.8C31.2 37.3 36.5 30.2 36.5 22.2V12.6L24 7.5Z" stroke="#0EA5E9" stroke-width="2.2" class="anim-shield fill-sky-500/10"/>
+            <rect x="18" y="21.5" width="12" height="9.5" rx="2.6" fill="#0284C7"/>
+            <circle cx="24" cy="26.2" r="1.4" fill="#FFFFFF"/>
+          </svg>
+          <div>
+            <h3 class="text-2xl font-bold tracking-tight">Privacy First &amp; Local Processing</h3>
+            <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              Built with zero data selling and user-revocable Android permissions. Files, recordings, and sensor inputs remain strictly under your control.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <!-- 3. Minimalist Footer & Legal Links -->
+  <footer class="relative z-10 border-t border-slate-900/10 glass-card dark:border-slate-800/80">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-8">
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <span>&copy; 2026 <strong class="text-slate-800 dark:text-slate-200" data-placeholder="developerName">[DEVELOPER / COMPANY NAME]</strong></span>
+        <span aria-hidden="true">·</span>
+        <a href="mailto:[YOUR CONTACT EMAIL]" class="hover:text-slate-900 dark:hover:text-white" data-placeholder="contactEmail">[YOUR CONTACT EMAIL]</a>
+      </div>
+
+      <div class="flex items-center gap-5 font-medium">
+        <a href="privacy.html" class="hover:text-slate-950 dark:hover:text-white">Privacy Policy</a>
+        <a href="tos.html" class="hover:text-slate-950 dark:hover:text-white">Terms of Service</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile-Only Sticky Bottom Download Bar -->
+  <div class="fixed inset-x-4 bottom-4 z-30 md:hidden">
+    <div class="glass-card flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 shadow-xl">
+      <div class="min-w-0">
+        <p class="truncate text-xs font-bold" data-placeholder="appName">[YOUR APP NAME]</p>
+        <p class="truncate text-[11px] text-sky-600 dark:text-sky-400">App Coming Soon</p>
+      </div>
+      <a
+        href="#download"
+        class="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950"
+      >
+        Download App
+      </a>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // [PLACEHOLDERS] — Customize these values before deploying
+    // =========================================================================
+    const APP_CONFIG = {
+      appName: "[YOUR APP NAME]",
+      developerName: "[DEVELOPER / COMPANY NAME]",
+      contactEmail: "[YOUR CONTACT EMAIL]",
+      playStoreUrl: "[PLAY_STORE_URL]",
+      appComingSoon: true,
+    };
+
+    // Apply placeholders dynamically
+    document.querySelectorAll('[data-placeholder="appName"]').forEach((el) => {
+      el.textContent = APP_CONFIG.appName;
+    });
+    document.querySelectorAll('[data-placeholder="developerName"]').forEach((el) => {
+      el.textContent = APP_CONFIG.developerName;
+    });
+    document.querySelectorAll('[data-placeholder="contactEmail"]').forEach((el) => {
+      el.textContent = APP_CONFIG.contactEmail;
+      if (el.tagName === "A") {
+        el.setAttribute("href", `mailto:${APP_CONFIG.contactEmail}`);
+      }
+    });
+
+    // Generate QR Code for Desktop visitors
+    const qrCanvas = document.getElementById("qrCanvas");
+    const qrTarget =
+      APP_CONFIG.playStoreUrl !== "[PLAY_STORE_URL]"
+        ? APP_CONFIG.playStoreUrl
+        : window.location.href;
+    if (qrCanvas && window.QRious) {
+      new window.QRious({
+        element: qrCanvas,
+        value: qrTarget,
+        size: 160,
+        foreground: "#0F172A",
+        background: "#FFFFFF",
+      });
+    }
+
+    // Handle "App Coming Soon" click notice on Play Store CTA
+    const playLink = document.getElementById("playStoreLink");
+    const comingSoonToast = document.getElementById("comingSoonToast");
+    if (playLink) {
+      playLink.setAttribute("href", APP_CONFIG.playStoreUrl);
+      playLink.addEventListener("click", (e) => {
+        if (APP_CONFIG.appComingSoon || APP_CONFIG.playStoreUrl === "[PLAY_STORE_URL]") {
+          e.preventDefault();
+          comingSoonToast?.classList.remove("hidden");
+        }
+      });
+    }
+
+    // System Preference + Manual Dark/Light Theme Toggle
+    const htmlEl = document.documentElement;
+    const sunIcon = document.getElementById("themeIconSun");
+    const moonIcon = document.getElementById("themeIconMoon");
+
+    function applyTheme(mode) {
+      const isDark = mode === "dark";
+      htmlEl.classList.toggle("dark", isDark);
+      sunIcon?.classList.toggle("hidden", !isDark);
+      moonIcon?.classList.toggle("hidden", isDark);
+    }
+
+    const savedTheme = localStorage.getItem("app-landing-theme");
+    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(savedTheme || (systemDark ? "dark" : "light"));
+
+    document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
+      const next = htmlEl.classList.contains("dark") ? "light" : "dark";
+      localStorage.setItem("app-landing-theme", next);
+      applyTheme(next);
+    });
+
+    // Lightweight 3D Mouse-Tilt Effect for Phone Mockup
+    const phoneStage = document.getElementById("phoneStage");
+    const phoneCard = document.getElementById("phoneCard");
+    if (phoneStage && phoneCard) {
+      phoneStage.addEventListener("pointermove", (e) => {
+        const rect = phoneStage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        phoneCard.style.transform = `rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 12).toFixed(2)}deg)`;
+      });
+      phoneStage.addEventListener("pointerleave", () => {
+        phoneCard.style.transform = "rotateX(3deg) rotateY(-5deg)";
+      });
+    }
+
+    // Video Mute / Unmute Toggle + Adaptive Native Resolution Aspect Ratio
+    const demoVideo = document.getElementById("demoVideo");
+    const videoScreenWrap = document.getElementById("videoScreenWrap");
+    const videoMuteBtn = document.getElementById("videoMuteBtn");
+    const muteLabel = document.getElementById("muteLabel");
+
+    if (demoVideo && videoScreenWrap) {
+      demoVideo.addEventListener("loadedmetadata", () => {
+        if (demoVideo.videoWidth > 0 && demoVideo.videoHeight > 0) {
+          videoScreenWrap.style.aspectRatio = `${demoVideo.videoWidth} / ${demoVideo.videoHeight}`;
+        }
+      });
+    }
+
+    if (demoVideo && videoMuteBtn && muteLabel) {
+      videoMuteBtn.addEventListener("click", () => {
+        demoVideo.muted = !demoVideo.muted;
+        if (!demoVideo.muted) {
+          demoVideo.play().catch(() => {});
+        }
+        muteLabel.textContent = demoVideo.muted ? "Unmute" : "Mute";
+        videoMuteBtn.setAttribute(
+          "aria-label",
+          demoVideo.muted ? "Unmute app preview video" : "Mute app preview video"
+        );
+      });
+    }
+
+    // Smooth Scroll Fade-Up via IntersectionObserver
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.05 }
+    );
+    document.querySelectorAll(".reveal-on-scroll").forEach((el) => observer.observe(el));
+  </script>
+</body>
+</html>

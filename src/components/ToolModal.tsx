@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import {
   ArrowLeftRight,
@@ -47,8 +48,8 @@ const TOOL_TITLES: Record<ToolId, { title: string; subtitle: string }> = {
     subtitle: "Capture tab, window, or desktop video cleanly in WebM format.",
   },
   "ai-extractor": {
-    title: "AI Text & Entity Extractor",
-    subtitle: "Extract clean text, summaries, and key fields from notes or screenshots.",
+    title: "Text & Entity Extractor",
+    subtitle: "Extract clean text, summaries, and key structured fields from notes or logs.",
   },
 };
 
@@ -62,57 +63,90 @@ export function ToolModal({ toolId, onClose }: ToolModalProps) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [toolId, onClose]);
 
-  if (!toolId) return null;
-  const meta = TOOL_TITLES[toolId];
+  const meta = toolId ? TOOL_TITLES[toolId] : null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/55 p-4 backdrop-blur-sm"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="tool-modal-title"
-    >
-      <div className="vice-gradient-border relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl">
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-5">
-          <div>
-            <h3
-              id="tool-modal-title"
-              className="font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)]"
-            >
-              {meta.title}
-            </h3>
-            <p className="mt-0.5 text-sm text-[var(--text-secondary)]">
-              {meta.subtitle}
-            </p>
-          </div>
-          <button
-            type="button"
+    <>
+      <AnimatePresence>
+        {toolId && (
+          <motion.div
+            key="tool-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
             onClick={onClose}
-            aria-label="Close tool modal"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
+            aria-hidden="true"
+            className="fixed inset-0 z-50 bg-slate-950/55 backdrop-blur-sm"
+          />
+        )}
+      </AnimatePresence>
 
-        <div className="max-h-[75vh] overflow-y-auto p-6">
-          {toolId === "qr-studio" && <QrStudioTool />}
-          {toolId === "file-converter" && <FileConverterTool />}
-          {toolId === "image-compressor" && <ImageCompressorTool />}
-          {toolId === "unit-converter" && <UnitConverterTool />}
-          {toolId === "screen-recorder" && <ScreenRecorderTool />}
-          {toolId === "ai-extractor" && <AiExtractorTool />}
+      {toolId && meta && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="tool-modal-title"
+        >
+          <motion.div
+            key={toolId}
+            layoutId={`tool-shell-${toolId}`}
+            transition={{
+              layout: { type: "spring", stiffness: 320, damping: 30, mass: 0.85 },
+            }}
+            className="vice-gradient-border pointer-events-auto relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-5">
+              <div>
+                <motion.h3
+                  layoutId={`tool-title-${toolId}`}
+                  id="tool-modal-title"
+                  className="font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)]"
+                >
+                  {meta.title}
+                </motion.h3>
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.08, duration: 0.2 }}
+                  className="mt-0.5 text-sm text-[var(--text-secondary)]"
+                >
+                  {meta.subtitle}
+                </motion.p>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close tool modal"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08, duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="max-h-[75vh] overflow-y-auto p-6"
+            >
+              {toolId === "qr-studio" && <QrStudioTool />}
+              {toolId === "file-converter" && <FileConverterTool />}
+              {toolId === "image-compressor" && <ImageCompressorTool />}
+              {toolId === "unit-converter" && <UnitConverterTool />}
+              {toolId === "screen-recorder" && <ScreenRecorderTool />}
+              {toolId === "ai-extractor" && <AiExtractorTool />}
+            </motion.div>
+          </motion.div>
         </div>
-      </div>
-    </div>
+      )}
+    </>
   );
 }
 
 function QrStudioTool() {
-  const [text, setText] = useState("https://smart-tools-suite.app/leonida");
+  const [text, setText] = useState("https://smart-tools.app/leonida");
   const [fgColor, setFgColor] = useState("#0F172A");
   const [dataUrl, setDataUrl] = useState<string>("");
 
@@ -124,7 +158,7 @@ function QrStudioTool() {
   ];
 
   useEffect(() => {
-    const content = text.trim() || "https://smart-tools-suite.app";
+    const content = text.trim() || "https://smart-tools.app";
     QRCode.toDataURL(content, {
       width: 512,
       margin: 2,

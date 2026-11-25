@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -694,7 +694,13 @@ export function AiWebBrowser({
   return (
     <>
       <section id="browser" className="mx-auto max-w-[1200px] px-6 py-20">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.25 }}
+          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
+        >
           <div className="max-w-2xl space-y-2.5">
             <p className="text-sm font-semibold text-[#7C3AED] dark:text-[#C084FC]">
               03. Integrated AI Web Browser
@@ -716,7 +722,7 @@ export function AiWebBrowser({
             <Maximize2 className="h-4 w-4" />
             Launch Fullscreen Browser
           </button>
-        </div>
+        </motion.div>
 
         {!isFullscreen && (
           <motion.div
@@ -730,16 +736,23 @@ export function AiWebBrowser({
         )}
       </section>
 
-      {isFullscreen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Fullscreen AI Web Browser"
-          className="fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)]"
-        >
-          {browserWindow}
-        </div>
-      )}
+      <AnimatePresence>
+        {isFullscreen && (
+          <motion.div
+            key="fullscreen-browser-overlay"
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.985 }}
+            transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Fullscreen AI Web Browser"
+            className="fixed inset-0 z-50 flex flex-col bg-[var(--bg-canvas)]"
+          >
+            {browserWindow}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
