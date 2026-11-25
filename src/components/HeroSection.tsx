@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import {
   ArrowDownToLine,
   ArrowUpRight,
+  Command,
   Compass,
   FileText,
   QrCode,
@@ -15,6 +16,7 @@ interface HeroSectionProps {
   onDownloadClick: () => void;
   onQuickLaunchTool: (toolId: string) => void;
   onOpenBrowser: () => void;
+  onOpenCommandDeck: () => void;
 }
 
 function useAnimatedCounter(target: number, durationMs = 1100): number {
@@ -50,6 +52,7 @@ export function HeroSection({
   onDownloadClick,
   onQuickLaunchTool,
   onOpenBrowser,
+  onOpenCommandDeck,
 }: HeroSectionProps) {
   const utilitiesCount = useAnimatedCounter(50, 1000);
   const maxResolution = useAnimatedCounter(4, 900);
@@ -76,26 +79,8 @@ export function HeroSection({
   return (
     <section
       id="top"
-      className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-[var(--bg-canvas)] transition-colors duration-200"
+      className="relative overflow-hidden border-b border-[var(--border-subtle)] bg-transparent transition-colors duration-200"
     >
-      {/* Subtle Leonida Atmospheric Horizon Wash */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-32 right-[-8%] h-[520px] w-[620px] rounded-full opacity-30 dark:opacity-25 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle at 40% 40%, rgba(0,229,255,0.45), rgba(255,42,133,0.28) 52%, rgba(255,158,0,0.22) 85%, transparent)",
-        }}
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-36 left-[-10%] h-[420px] w-[520px] rounded-full opacity-25 dark:opacity-20 blur-3xl"
-        style={{
-          background:
-            "radial-gradient(circle at 50% 50%, rgba(255,158,0,0.35), rgba(124,58,237,0.2) 60%, transparent)",
-        }}
-      />
-
       <div className="relative mx-auto max-w-[1200px] px-6 pt-10 pb-16 lg:pt-16 lg:pb-24">
         <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
           {/* Left Narrative Column */}
@@ -124,7 +109,7 @@ export function HeroSection({
             </p>
 
             {/* Primary & Secondary CTAs */}
-            <div className="flex flex-wrap items-center gap-4 pt-1">
+            <div className="flex flex-wrap items-center gap-3.5 pt-1">
               <button
                 type="button"
                 onClick={onDownloadClick}
@@ -136,11 +121,23 @@ export function HeroSection({
 
               <a
                 href="#tools"
-                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-6 py-3.5 text-sm font-semibold text-[var(--text-primary)] shadow-xs transition-all duration-150 hover:bg-[var(--bg-surface-muted)] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3.5 text-sm font-semibold text-[var(--text-primary)] shadow-xs transition-all duration-150 hover:bg-[var(--bg-surface-muted)] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0284C7]"
               >
                 Launch Web Tools
                 <ArrowUpRight className="h-4 w-4 text-[var(--text-muted)]" />
               </a>
+
+              <button
+                type="button"
+                onClick={onOpenCommandDeck}
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-3.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] whitespace-nowrap cursor-pointer"
+              >
+                <Command className="h-3.5 w-3.5 text-[#FF2A85]" />
+                Command Deck
+                <kbd className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px]">
+                  ⌘K
+                </kbd>
+              </button>
             </div>
 
             {/* Clean Tabular Stats Strip */}
@@ -201,9 +198,13 @@ export function HeroSection({
                   <span className="font-mono text-[11px] font-medium text-[var(--text-muted)]">
                     smart-tools-suite.app
                   </span>
-                  <span className="text-[11px] font-semibold text-[#DB2777] dark:text-[#F472B6]">
-                    v4.2 Leonida
-                  </span>
+                  <button
+                    type="button"
+                    onClick={onOpenCommandDeck}
+                    className="text-[11px] font-semibold text-[#DB2777] dark:text-[#F472B6] hover:underline cursor-pointer"
+                  >
+                    ⌘K Deck
+                  </button>
                 </div>
 
                 {/* Leonida Skyline Header Banner inside Mockup */}
@@ -306,7 +307,7 @@ export function HeroSection({
                 <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
                   <span className="flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
-                    Click any tile to launch live
+                    Press ⌘K / Ctrl+K for Command Deck
                   </span>
                   <span className="font-mono text-[var(--text-primary)]">60 FPS UI</span>
                 </div>

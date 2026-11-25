@@ -2,18 +2,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
   Check,
+  ChevronDown,
   Download,
   Film,
+  KeyRound,
   Link2,
   Loader2,
   Music,
+  Settings2,
   Sliders,
+  Trash2,
+  Upload,
   XCircle,
 } from "lucide-react";
 import {
   AUDIO_PRESETS,
+  clearSessionCookies,
   type CliFlags,
+  type CookiesMode,
   type DownloadCategory,
+  type DownloaderCredentials,
   type DownloadProgress,
   detectPlatform,
   fetchMediaMetadata,
@@ -21,13 +29,14 @@ import {
   type MediaMetadata,
   type QualityPreset,
   startMediaDownload,
+  uploadSessionCookies,
   VIDEO_PRESETS,
   type YtDlpStatus,
 } from "../services/ytDlpService";
 
 const SAMPLE_URLS = [
   { label: "Vimeo 4K", url: "https://vimeo.com/1084537" },
-  { label: "YouTube Clip", url: "https://www.youtube.com/watch?v=aqz-KE-bpKQ" },
+  { label: "YouTube Clip", url: "https://www.youtube.com/watch?v=5Clwtomcpcg" },
   {
     label: "Wikimedia Video",
     url: "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm",
@@ -52,6 +61,11 @@ export function YtDlpDownloader() {
     restrictFilenames: true,
   });
 
+  const [cookieSessionId, setCookieSessionId] = useState<string | null>(null);
+  const [cookieStatus, setCookieStatus] = useState<string>("");
+  const [cookiesInput, setCookiesInput] = useState<string>("");
+  const [cookiesMode, setCookiesMode] = useState<CookiesMode>("auto");
+  const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [engineStatus, setEngineStatus] = useState<YtDlpStatus | null>(null);
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState("");
@@ -81,6 +95,17 @@ export function YtDlpDownloader() {
   const activePreset =
     activeTab === "audio" ? selectedAudioPreset : selectedVideoPreset;
 
+  const credentials: DownloaderCredentials = useMemo(
+    () => ({
+      cookieSessionId,
+      cookiesInput: cookiesInput.trim() || undefined,
+      cookiesMode,
+    }),
+    [cookieSessionId, cookiesInput, cookiesMode]
+  );
+
+  const hasActiveCredentials = Boolean(cookieSessionId || cookiesInput.trim());
+
   const handleFetchMedia = async (targetUrl?: string) => {
     const urlToFetch = (targetUrl ?? urlInput).trim();
     if (!urlToFetch) {
@@ -95,7 +120,7 @@ export function YtDlpDownloader() {
     setFetching(true);
 
     try {
-      const data = await fetchMediaMetadata(urlToFetch);
+      const data = await fetchMediaMetadata(urlToFetch, credentials);
       setMetadata(data);
     } catch (err: unknown) {
       setFetchError(
@@ -121,6 +146,7 @@ export function YtDlpDownloader() {
           category: activeTab,
           flags,
           title: metadata.title,
+          credentials,
         },
         (next) => setProgress(next),
         controller.signal
@@ -142,6 +168,47 @@ export function YtDlpDownloader() {
     setProgress(null);
   };
 
+  const handleCookiesUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setFetchError("");
+    try {
+      const text = await file.text();
+      const sid = await uploadSessionCookies(text);
+      setCookieSessionId(sid);
+      setCookieStatus(`Loaded ${file.name}`);
+      if (urlInput.trim()) {
+        const nextCreds: DownloaderCredentials = {
+          cookieSessionId: sid,
+          cookiesInput: cookiesInput.trim() || undefined,
+          cookiesMode,
+        };
+        setFetching(true);
+        try {
+          const data = await fetchMediaMetadata(urlInput.trim(), nextCreds);
+          setMetadata(data);
+        } finally {
+          setFetching(false);
+        }
+      }
+    } catch (err: unknown) {
+      setFetchError(
+        err instanceof Error ? err.message : "Could not load cookies file."
+      );
+    } finally {
+      e.target.value = "";
+    }
+  };
+
+  const handleClearCookies = async () => {
+    if (cookieSessionId) {
+      await clearSessionCookies(cookieSessionId);
+      setCookieSessionId(null);
+      setCookieStatus("");
+    }
+    setCookiesInput("");
+  };
+
   const toggleFlag = (key: keyof CliFlags) => {
     setFlags((prev) => ({ ...prev, [key]: !prev[key] }));
   };
@@ -154,7 +221,7 @@ export function YtDlpDownloader() {
   return (
     <section
       id="downloader"
-      className="border-y border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] py-20 transition-colors duration-200"
+      className="border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] py-20 backdrop-blur-[2px] transition-colors duration-200"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -184,7 +251,7 @@ export function YtDlpDownloader() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="vice-gradient-border mt-10 rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-[var(--shadow-card)] sm:p-8"
+          className="vice-gradient-border mt-10 rounded-3xl border border-[var(--border-subtle)] glass-surface p-6 shadow-[var(--shadow-card)] sm:p-8"
         >
           {/* URL Input Bar */}
           <form
@@ -219,23 +286,142 @@ export function YtDlpDownloader() {
             </button>
           </form>
 
-          {/* Quick Platform Sample Links */}
-          <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[var(--text-muted)]">Quick test URLs:</span>
-            {SAMPLE_URLS.map((sample) => (
-              <button
-                key={sample.label}
-                type="button"
-                onClick={() => {
-                  setUrlInput(sample.url);
-                  handleFetchMedia(sample.url);
-                }}
-                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
-              >
-                {sample.label}
-              </button>
-            ))}
+          {/* Quick Platform Sample Links & Settings Panel Trigger */}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[var(--text-muted)]">Quick test URLs:</span>
+              {SAMPLE_URLS.map((sample) => (
+                <button
+                  key={sample.label}
+                  type="button"
+                  onClick={() => {
+                    setUrlInput(sample.url);
+                    handleFetchMedia(sample.url);
+                  }}
+                  className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] cursor-pointer"
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSettingsOpen((prev) => !prev)}
+              aria-expanded={settingsOpen}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
+                settingsOpen || hasActiveCredentials
+                  ? "border-[#0284C7]/60 bg-sky-50/70 text-[#0284C7] dark:bg-sky-950/50 dark:text-[#38BDF8]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Settings2 className="h-3.5 w-3.5" />
+              <span>
+                {hasActiveCredentials ? "Cookies Active" : "Cookies & Settings"}
+              </span>
+              <ChevronDown
+                className={`h-3.5 w-3.5 transition-transform duration-150 ${
+                  settingsOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
           </div>
+
+          {/* Dedicated Credentials & Cookies Settings Panel */}
+          {settingsOpen && (
+            <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                  <div>
+                    <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                      Credentials &amp; Cookies Settings (Optional)
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      Provide an HTTP Cookie string, Netscape cookie text, or a server file
+                      path to authenticate protected streams.
+                    </p>
+                  </div>
+                </div>
+
+                {hasActiveCredentials && (
+                  <button
+                    type="button"
+                    onClick={handleClearCookies}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300 cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    Clear Credentials
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                <div className="lg:col-span-8 space-y-1.5">
+                  <label
+                    htmlFor="downloader-cookies-input"
+                    className="block text-xs font-semibold text-[var(--text-secondary)]"
+                  >
+                    Cookies String or File Path
+                  </label>
+                  <textarea
+                    id="downloader-cookies-input"
+                    rows={3}
+                    value={cookiesInput}
+                    onChange={(e) => setCookiesInput(e.target.value)}
+                    placeholder="Paste Cookie header (e.g. SID=...; HSID=...), Netscape cookies.txt text, or path (/path/to/cookies.txt)"
+                    className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#0284C7] focus:outline-none"
+                  />
+                </div>
+
+                <div className="lg:col-span-4 flex flex-col justify-between gap-3">
+                  <div className="space-y-1.5">
+                    <span className="block text-xs font-semibold text-[var(--text-secondary)]">
+                      Backend Delivery Mode
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1">
+                      {(
+                        [
+                          { id: "auto", label: "Auto" },
+                          { id: "header", label: "Header" },
+                          { id: "file", label: "File" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setCookiesMode(opt.id)}
+                          className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                            cookiesMode === opt.id
+                              ? "bg-slate-900 text-white dark:bg-white dark:text-slate-950"
+                              : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2">
+                    <span className="truncate text-[11px] text-[var(--text-muted)]">
+                      {cookieSessionId ? cookieStatus : "Or upload cookies.txt"}
+                    </span>
+                    <label className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer">
+                      <Upload className="h-3.5 w-3.5" />
+                      {cookieSessionId ? "Replace" : "Upload"}
+                      <input
+                        type="file"
+                        accept=".txt,text/plain"
+                        onChange={handleCookiesUpload}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           {fetchError && (
             <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
@@ -245,9 +431,8 @@ export function YtDlpDownloader() {
 
           {/* Split Controls & Live Preview */}
           <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12">
-            {/* Left 7 Cols: Format Tabs + Quality Presets + Clean Preferences */}
+            {/* Left 7 Cols: Format Tabs + Quality Presets + Preferences */}
             <div className="lg:col-span-7 space-y-6">
-              {/* Format Category Tabs */}
               <div
                 role="tablist"
                 aria-label="Download format options"
@@ -297,7 +482,6 @@ export function YtDlpDownloader() {
                 </button>
               </div>
 
-              {/* Preset Selector Grid */}
               {activeTab !== "cli" ? (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   {(activeTab === "video" ? VIDEO_PRESETS : AUDIO_PRESETS).map(
@@ -338,70 +522,98 @@ export function YtDlpDownloader() {
                   )}
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                  {[
-                    {
-                      key: "embedSubs" as const,
-                      label: "Include Subtitles",
-                      detail: "Mux English captions into video",
-                    },
-                    {
-                      key: "embedThumbnail" as const,
-                      label: "Embed Cover Art",
-                      detail: "Attach high-res artwork to file",
-                    },
-                    {
-                      key: "sponsorBlock" as const,
-                      label: "Skip Sponsored Segments",
-                      detail: "Automatically trim sponsor reads",
-                    },
-                    {
-                      key: "addMetadata" as const,
-                      label: "Write Media Tags",
-                      detail: "Save creator, title & release info",
-                    },
-                    {
-                      key: "restrictFilenames" as const,
-                      label: "Safe Cross-OS Filenames",
-                      detail: "Clean ASCII-friendly file naming",
-                    },
-                  ].map((item) => {
-                    const checked = flags[item.key];
-                    return (
-                      <button
-                        key={item.key}
-                        type="button"
-                        onClick={() => toggleFlag(item.key)}
-                        className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-colors cursor-pointer ${
-                          checked
-                            ? "border-[#0284C7] bg-sky-50/50 dark:bg-sky-950/35"
-                            : "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface)]"
-                        }`}
-                      >
-                        <div>
-                          <p className="text-xs font-semibold text-[var(--text-primary)]">
-                            {item.label}
-                          </p>
-                          <p className="text-[11px] text-[var(--text-muted)]">
-                            {item.detail}
-                          </p>
-                        </div>
-                        <span
-                          className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {[
+                      {
+                        key: "embedSubs" as const,
+                        label: "Include Subtitles",
+                        detail: "Mux English captions into video",
+                      },
+                      {
+                        key: "embedThumbnail" as const,
+                        label: "Embed Cover Art",
+                        detail: "Attach high-res artwork to file",
+                      },
+                      {
+                        key: "sponsorBlock" as const,
+                        label: "Skip Sponsored Segments",
+                        detail: "Automatically trim sponsor reads",
+                      },
+                      {
+                        key: "addMetadata" as const,
+                        label: "Write Media Tags",
+                        detail: "Save creator, title & release info",
+                      },
+                      {
+                        key: "restrictFilenames" as const,
+                        label: "Safe Cross-OS Filenames",
+                        detail: "Clean ASCII-friendly file naming",
+                      },
+                    ].map((item) => {
+                      const checked = flags[item.key];
+                      return (
+                        <button
+                          key={item.key}
+                          type="button"
+                          onClick={() => toggleFlag(item.key)}
+                          className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-colors cursor-pointer ${
                             checked
-                              ? "border-[#0284C7] bg-[#0284C7] text-white"
-                              : "border-[var(--border-strong)] bg-[var(--bg-surface)]"
+                              ? "border-[#0284C7] bg-sky-50/50 dark:bg-sky-950/35"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface)]"
                           }`}
                         >
-                          {checked && <Check className="h-3.5 w-3.5" />}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <div>
+                            <p className="text-xs font-semibold text-[var(--text-primary)]">
+                              {item.label}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-muted)]">
+                              {item.detail}
+                            </p>
+                          </div>
+                          <span
+                            className={`inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-xs ${
+                              checked
+                                ? "border-[#0284C7] bg-[#0284C7] text-white"
+                                : "border-[var(--border-strong)] bg-[var(--bg-surface)]"
+                            }`}
+                          >
+                            {checked && <Check className="h-3.5 w-3.5" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Unified Trigger to Cookies & Settings Panel */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5">
+                    <div className="flex items-start gap-2.5">
+                      <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
+                      <div>
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">
+                          Credentials &amp; Cookies Authentication
+                        </p>
+                        <p className="text-[11px] text-[var(--text-muted)]">
+                          {hasActiveCredentials
+                            ? `Active (${cookieSessionId ? cookieStatus : `${cookiesMode.toUpperCase()} mode`})`
+                            : "Configure an optional Cookie string, server path, or Netscape cookies file."}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSettingsOpen((prev) => !prev)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+                    >
+                      <Settings2 className="h-3.5 w-3.5" />
+                      {settingsOpen ? "Hide Settings" : "Open Settings"}
+                    </button>
+                  </div>
                 </div>
               )}
 
-              {/* Active Output Summary Card (Clean, non-CLI summary) */}
+              {/* Active Output Summary Card */}
               <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
@@ -411,13 +623,14 @@ export function YtDlpDownloader() {
                     {activePreset.container} · {activePreset.bitrateLabel}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
+                    <p className="mt-1.5 text-xs text-[var(--text-secondary)]">
                   {[
                     flags.embedThumbnail ? "Cover Art" : null,
                     flags.addMetadata ? "Media Tags" : null,
                     flags.embedSubs && activeTab !== "audio" ? "English Subtitles" : null,
                     flags.sponsorBlock ? "Sponsor Skip" : null,
                     flags.restrictFilenames ? "Safe Filenames" : null,
+                    hasActiveCredentials ? "Session Auth Active" : null,
                   ]
                     .filter(Boolean)
                     .join(" · ") || "Standard stream capture"}
@@ -461,6 +674,21 @@ export function YtDlpDownloader() {
                       {metadata.publishedAt}
                     </p>
                   </div>
+
+                  {metadata.authRequired && !hasActiveCredentials && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-200">
+                      Metadata loaded. YouTube streams from cloud servers require browser
+                      session cookies —{" "}
+                      <button
+                        type="button"
+                        onClick={() => setSettingsOpen(true)}
+                        className="font-semibold underline cursor-pointer"
+                      >
+                        open Cookies &amp; Settings
+                      </button>{" "}
+                      before downloading.
+                    </div>
+                  )}
 
                   <dl className="grid grid-cols-2 gap-3 border-y border-[var(--border-subtle)] py-3 text-xs">
                     <div>

@@ -20,6 +20,7 @@ interface GroundedSource {
   title: string;
   url: string;
   domain: string;
+  snippet?: string;
 }
 
 interface SearchResultPayload {
@@ -28,6 +29,7 @@ interface SearchResultPayload {
   summary: string;
   sources: GroundedSource[];
   searchQueries: string[];
+  searchProvider?: string;
   timestamp: string;
 }
 
@@ -183,15 +185,33 @@ export function AiWebBrowser({
     }
   };
 
-  const canGoBack = activeTab.historyIndex > 0;
+  const canStepBackInTab =
+    activeTab.historyIndex > 0 || Boolean(activeTab.result);
+  const canGoBack = canStepBackInTab || isFullscreen;
   const canGoForward = activeTab.historyIndex < activeTab.history.length - 1;
 
   const handleBack = () => {
-    if (!canGoBack) return;
-    const targetIdx = activeTab.historyIndex - 1;
-    const targetQuery = activeTab.history[targetIdx];
-    updateTab(activeTab.id, (prev) => ({ ...prev, historyIndex: targetIdx }));
-    executeSearch(activeTab.id, targetQuery, false);
+    if (activeTab.historyIndex > 0) {
+      const targetIdx = activeTab.historyIndex - 1;
+      const targetQuery = activeTab.history[targetIdx];
+      updateTab(activeTab.id, (prev) => ({ ...prev, historyIndex: targetIdx }));
+      executeSearch(activeTab.id, targetQuery, false);
+      return;
+    }
+    if (activeTab.historyIndex === 0 || activeTab.result) {
+      updateTab(activeTab.id, (prev) => ({
+        ...prev,
+        title: "Google Search",
+        addressInput: "",
+        historyIndex: -1,
+        result: null,
+        error: "",
+      }));
+      return;
+    }
+    if (isFullscreen) {
+      onCloseFullscreen();
+    }
   };
 
   const handleForward = () => {
@@ -230,6 +250,17 @@ export function AiWebBrowser({
         style={{ backgroundColor: "var(--bg-browser-bar)" }}
       >
         <div className="flex items-center gap-2 overflow-x-auto">
+          {isFullscreen && (
+            <button
+              type="button"
+              onClick={onCloseFullscreen}
+              aria-label="Back to main app"
+              className="mb-1 inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back</span>
+            </button>
+          )}
           {tabs.map((tab) => {
             const isActive = tab.id === activeTab.id;
             return (
@@ -351,8 +382,8 @@ export function AiWebBrowser({
                   addressInput: e.target.value,
                 }))
               }
-              placeholder="Search Google.com or enter a website URL..."
-              aria-label="Google Search or URL bar"
+              placeholder="Search the web or enter a topic..."
+              aria-label="Web Search bar"
               className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] py-2.5 pl-10 pr-28 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#7C3AED] focus:bg-[var(--bg-surface)] focus:outline-none"
             />
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] font-semibold text-[#0284C7] dark:text-[#38BDF8]">
@@ -365,7 +396,7 @@ export function AiWebBrowser({
             disabled={activeTab.loading}
             className="vice-gradient-btn rounded-xl px-5 py-2.5 text-xs font-semibold text-white whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
-            {activeTab.loading ? "Searching..." : "Search Google"}
+            {activeTab.loading ? "Searching..." : "Search Web"}
           </button>
         </form>
       </div>
@@ -406,7 +437,7 @@ export function AiWebBrowser({
                     : "text-[var(--text-secondary)]"
                 }`}
               >
-                AI + Google Results
+                AI + Web Results
               </button>
               <button
                 type="button"
@@ -451,10 +482,10 @@ export function AiWebBrowser({
               <Loader2 className="h-7 w-7 animate-spin text-[#FF2A85]" />
               <div>
                 <p className="text-sm font-semibold text-[var(--text-primary)]">
-                  Searching Google.com...
+                  Searching the live web...
                 </p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">
-                  Fetching live Google Search results and verified source links
+                  Fetching live search results and synthesizing key findings
                 </p>
               </div>
             </div>
@@ -502,7 +533,7 @@ export function AiWebBrowser({
                   </a>
                 </div>
                 <iframe
-                  title={`Google Search for ${activeQuery}`}
+                  title={`Web Search for ${activeQuery}`}
                   src={buildGoogleEmbedUrl(activeQuery)}
                   className="h-[520px] w-full rounded-2xl border border-[var(--border-subtle)] bg-white"
                 />
@@ -516,11 +547,11 @@ export function AiWebBrowser({
               <div className="mx-auto max-w-2xl py-8 text-center space-y-6">
                 <div className="space-y-2">
                   <h3 className="font-display-vice text-3xl font-bold tracking-tight text-[var(--text-primary)]">
-                    Google Search Browser
+                    AI Web Search Browser
                   </h3>
                   <p className="text-sm text-[var(--text-secondary)]">
-                    Search powered by <strong className="text-[var(--text-primary)]">google.com</strong>.
-                    Type any question, topic, or URL above—or pick a quick search below.
+                    Live web search with AI overviews and verified source links. Type any
+                    query above—or pick a quick bookmark below.
                   </p>
                 </div>
 
@@ -549,12 +580,12 @@ export function AiWebBrowser({
             activeTab.viewMode === "grounded" &&
             activeTab.result && (
               <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Google Search AI Overview Card */}
+                {/* Search AI Overview Card */}
                 <div className="lg:col-span-7 space-y-4">
                   <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-subtle)] pb-3">
                       <span className="text-xs font-semibold text-[#DB2777] dark:text-[#F472B6]">
-                        Google AI Overview
+                        {activeTab.result.searchProvider || "AI Web Search"} Overview
                       </span>
                       <a
                         href={buildGoogleSearchUrl(activeTab.result.query)}
@@ -593,7 +624,7 @@ export function AiWebBrowser({
                     {activeTab.result.searchQueries.length > 0 && (
                       <div className="mt-5 border-t border-[var(--border-subtle)] pt-4">
                         <p className="text-xs font-semibold text-[var(--text-muted)] mb-2">
-                          Related Google Searches
+                          Related Searches
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {activeTab.result.searchQueries.slice(0, 4).map((sq) => (
@@ -612,11 +643,11 @@ export function AiWebBrowser({
                   </div>
                 </div>
 
-                {/* Google.com Web Results */}
+                {/* Live Web Results */}
                 <div className="lg:col-span-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-semibold text-[var(--text-secondary)]">
-                      Google Web Results ({activeTab.result.sources.length})
+                      Web Results ({activeTab.result.sources.length})
                     </h4>
                   </div>
 
@@ -637,6 +668,11 @@ export function AiWebBrowser({
                             <p className="mt-0.5 line-clamp-2 text-sm font-semibold text-[var(--text-primary)] group-hover:text-[#BE185D] dark:group-hover:text-[#F472B6]">
                               {src.title}
                             </p>
+                            {src.snippet && (
+                              <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-[var(--text-secondary)]">
+                                {src.snippet}
+                              </p>
+                            )}
                           </div>
                           <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-[var(--text-muted)] group-hover:text-[var(--text-primary)]" />
                         </a>
@@ -664,11 +700,11 @@ export function AiWebBrowser({
               03. Integrated AI Web Browser
             </p>
             <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
-              Live Google Search grounded in real sources
+              Live Web Search grounded in real sources
             </h2>
             <p className="text-base text-[var(--text-secondary)]">
-              Search directly via Google.com inside multi-tab glass chrome with AI
-              overviews, verified links, and full-screen browsing.
+              Search the live web inside multi-tab glass chrome with AI summaries, result
+              snippets, and fullscreen browsing.
             </p>
           </div>
 

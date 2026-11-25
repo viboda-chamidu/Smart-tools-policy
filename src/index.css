@@ -128,9 +128,145 @@
   transform-style: preserve-3d;
 }
 
+@keyframes apple-shield-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 0.92;
+  }
+}
+
+@keyframes apple-lock-shackle {
+  0%, 70%, 100% {
+    transform: translateY(0px);
+  }
+  82% {
+    transform: translateY(-1.8px);
+  }
+}
+
+@keyframes apple-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.45);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes apple-aperture-ring {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(0.88) rotate(18deg);
+  }
+}
+
+@keyframes apple-doc-float {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes apple-gyro-orbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes apple-gyro-counter {
+  0% {
+    transform: rotate(360deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes apple-scale-tilt {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  30% {
+    transform: rotate(-3deg);
+  }
+  70% {
+    transform: rotate(3deg);
+  }
+}
+
+.apple-shield-pulse {
+  animation: apple-shield-pulse 3.4s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.apple-lock-shackle {
+  animation: apple-lock-shackle 4.2s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.apple-wave-1 {
+  animation: apple-wave-bar 1.15s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.apple-wave-2 {
+  animation: apple-wave-bar 1.15s ease-in-out 0.2s infinite;
+  transform-origin: center;
+}
+
+.apple-wave-3 {
+  animation: apple-wave-bar 1.15s ease-in-out 0.4s infinite;
+  transform-origin: center;
+}
+
+.apple-aperture-ring {
+  animation: apple-aperture-ring 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  transform-origin: center;
+}
+
+.apple-doc-float {
+  animation: apple-doc-float 3.2s ease-in-out infinite;
+}
+
+.apple-gyro-orbit {
+  animation: apple-gyro-orbit 9s linear infinite;
+  transform-origin: center;
+}
+
+.apple-gyro-counter {
+  animation: apple-gyro-counter 12s linear infinite;
+  transform-origin: center;
+}
+
+.apple-scale-tilt {
+  animation: apple-scale-tilt 4.6s ease-in-out infinite;
+  transform-origin: 24px 14px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vice-gradient-btn,
-  .animate-float-device {
+  .animate-float-device,
+  .apple-shield-pulse,
+  .apple-lock-shackle,
+  .apple-wave-1,
+  .apple-wave-2,
+  .apple-wave-3,
+  .apple-aperture-ring,
+  .apple-doc-float,
+  .apple-gyro-orbit,
+  .apple-gyro-counter,
+  .apple-scale-tilt {
     animation: none;
   }
 }

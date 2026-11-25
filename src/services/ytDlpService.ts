@@ -9,6 +9,14 @@ export type SupportedPlatform =
 
 export type DownloadCategory = "video" | "audio" | "cli";
 
+export type CookiesMode = "auto" | "header" | "file";
+
+export interface DownloaderCredentials {
+  cookieSessionId?: string | null;
+  cookiesInput?: string;
+  cookiesMode?: CookiesMode;
+}
+
 export interface QualityPreset {
   id: string;
   label: string;
@@ -37,6 +45,7 @@ export interface MediaMetadata {
   publishedAt: string;
   thumbnailUrl: string;
   estimatedSourceMb?: number | null;
+  authRequired?: boolean;
   isDemoMode: boolean;
 }
 
@@ -132,6 +141,18 @@ function endpoint(path: string): string {
   return CUSTOM_API_BASE ? `${CUSTOM_API_BASE}${path}` : path;
 }
 
+function buildCredentialHeaders(credentials?: DownloaderCredentials): Record<string, string> {
+  const headers: Record<string, string> = {};
+  const trimmed = credentials?.cookiesInput?.trim();
+  if (trimmed && !trimmed.includes("\n")) {
+    headers["X-Media-Cookies"] = trimmed;
+  }
+  if (credentials?.cookiesMode) {
+    headers["X-Cookies-Mode"] = credentials.cookiesMode;
+  }
+  return headers;
+}
+
 export async function getYtDlpStatus(): Promise<YtDlpStatus> {
   try {
     const res = await fetch(endpoint("/api/ytdlp/status"));
@@ -147,11 +168,64 @@ export async function getYtDlpStatus(): Promise<YtDlpStatus> {
   }
 }
 
-export async function fetchMediaMetadata(url: string): Promise<MediaMetadata> {
+export async function uploadSessionCookies(cookiesText: string): Promise<string> {
+  const res = await fetch(endpoint("/api/ytdlp/session-cookies"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cookiesText }),
+  });
+  const data = await res.json();
+  if (!res.ok || !data.sessionId) {
+    throw new Error(data?.error || "Could not store browser session cookies.");
+  }
+  return String(data.sessionId);
+}
+
+export async function clearSessionCookies(sessionId: string): Promise<void> {
+  await fetch(endpoint(`/api/ytdlp/session-cookies/${encodeURIComponent(sessionId)}`), {
+    method: "DELETE",
+  });
+}
+
+export async function fetchMediaMetadata(
+  url: string,
+  credentials?: DownloaderCredentials
+): Promise<MediaMetadata> {
   const trimmed = url.trim();
+  const hasMultilineCookies = Boolean(credentials?.cookiesInput?.includes("\n"));
+
   const response = await fetch(
-    endpoint(`/api/ytdlp/v1/info?url=${encodeURIComponent(trimmed)}`),
-    { method: "GET" }
+    hasMultilineCookies
+      ? endpoint("/api/ytdlp/info")
+      : endpoint(
+          `/api/ytdlp/v1/info?${new URLSearchParams({
+            url: trimmed,
+            ...(credentials?.cookieSessionId
+              ? { cookieSessionId: credentials.cookieSessionId }
+              : {}),
+            ...(credentials?.cookiesInput?.trim()
+              ? { cookiesInput: credentials.cookiesInput.trim() }
+              : {}),
+            ...(credentials?.cookiesMode
+              ? { cookiesMode: credentials.cookiesMode }
+              : {}),
+          }).toString()}`
+        ),
+    {
+      method: hasMultilineCookies ? "POST" : "GET",
+      headers: {
+        ...(hasMultilineCookies ? { "Content-Type": "application/json" } : {}),
+        ...buildCredentialHeaders(credentials),
+      },
+      body: hasMultilineCookies
+        ? JSON.stringify({
+            url: trimmed,
+            cookieSessionId: credentials?.cookieSessionId || undefined,
+            cookiesInput: credentials?.cookiesInput?.trim(),
+            cookiesMode: credentials?.cookiesMode || "auto",
+          })
+        : undefined,
+    }
   );
 
   const payload = await response.json();
@@ -173,6 +247,7 @@ export async function startMediaDownload(
     category: DownloadCategory;
     flags: CliFlags;
     title: string;
+    credentials?: DownloaderCredentials;
   },
   onProgress: (progress: DownloadProgress) => void,
   signal?: AbortSignal
@@ -188,11 +263,17 @@ export async function startMediaDownload(
 
   const startRes = await fetch(endpoint("/api/ytdlp/v1/jobs"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: {
+      "Content-Type": "application/json",
+      ...buildCredentialHeaders(params.credentials),
+    },
     body: JSON.stringify({
       url: params.url,
       presetId: params.preset.id,
       flags: params.flags,
+      cookieSessionId: params.credentials?.cookieSessionId || undefined,
+      cookiesInput: params.credentials?.cookiesInput?.trim() || undefined,
+      cookiesMode: params.credentials?.cookiesMode || "auto",
     }),
     signal,
   });
@@ -212,7 +293,6 @@ export async function startMediaDownload(
   signal?.addEventListener("abort", handleAbort, { once: true });
 
   try {
-    // Stream real-time progress via SSE, falling back to REST polling if EventSource fails
     await new Promise<void>((resolve, reject) => {
       let settled = false;
       const es = new EventSource(endpoint(`/api/ytdlp/job/${jobId}/stream`));
@@ -260,7 +340,6 @@ export async function startMediaDownload(
       es.onerror = async () => {
         if (settled) return;
         es.close();
-        // Fallback to REST polling if SSE stream drops
         try {
           while (!settled) {
             if (signal?.aborted) {

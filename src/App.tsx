@@ -1,52 +1,222 @@
-import { useState } from "react";
-import { ThemeProvider } from "./context/ThemeContext";
+import { useCallback, useEffect, useState } from "react";
+import { ThemeProvider, useTheme } from "./context/ThemeContext";
+import { useKeyboardShortcuts } from "./hooks/useKeyboardShortcuts";
 import { Navbar } from "./components/Navbar";
 import { HeroSection } from "./components/HeroSection";
 import { SmartToolsShowcase } from "./components/SmartToolsShowcase";
 import { ToolModal, type ToolId } from "./components/ToolModal";
 import { YtDlpDownloader } from "./components/YtDlpDownloader";
 import { AiWebBrowser } from "./components/AiWebBrowser";
+import { AuroraCloudBackground } from "./components/AuroraCloudBackground";
+import { CommandDeckModal } from "./components/CommandDeckModal";
+import { LegalPage, type LegalSection } from "./components/LegalPage";
 import { Footer } from "./components/Footer";
 
-export default function App() {
-  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
-  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+function readLegalRouteFromLocation(): LegalSection | null {
+  const path = window.location.pathname.toLowerCase();
+  const hash = window.location.hash.toLowerCase();
+  if (path === "/terms" || path === "/tos" || hash === "#terms" || hash === "#tos") {
+    return "terms";
+  }
+  if (
+    path === "/privacy" ||
+    path === "/legal" ||
+    hash === "#privacy" ||
+    hash === "#legal"
+  ) {
+    return "privacy";
+  }
+  return null;
+}
 
-  const scrollToReleases = () => {
-    const el = document.getElementById("releases");
-    el?.scrollIntoView({ behavior: "smooth" });
-  };
+function readBrowserFullscreenFromLocation(): boolean {
+  return (
+    window.location.hash.toLowerCase() === "#browser" ||
+    Boolean(
+      (window.history.state as { aiBrowserFullscreen?: boolean } | null)
+        ?.aiBrowserFullscreen
+    )
+  );
+}
+
+function AppShell() {
+  const { toggleTheme } = useTheme();
+  const [activeTool, setActiveTool] = useState<ToolId | null>(null);
+  const [browserFullscreen, setBrowserFullscreen] = useState(() =>
+    readBrowserFullscreenFromLocation()
+  );
+  const [commandDeckOpen, setCommandDeckOpen] = useState(false);
+  const [legalSection, setLegalSection] = useState<LegalSection | null>(() =>
+    readLegalRouteFromLocation()
+  );
+
+  useEffect(() => {
+    const syncRoute = () => {
+      setLegalSection(readLegalRouteFromLocation());
+      setBrowserFullscreen(readBrowserFullscreenFromLocation());
+    };
+    window.addEventListener("popstate", syncRoute);
+    window.addEventListener("hashchange", syncRoute);
+    return () => {
+      window.removeEventListener("popstate", syncRoute);
+      window.removeEventListener("hashchange", syncRoute);
+    };
+  }, []);
+
+  const openBrowserFullscreen = useCallback(() => {
+    setLegalSection(null);
+    setBrowserFullscreen(true);
+    if (
+      window.location.hash.toLowerCase() !== "#browser" &&
+      !(window.history.state as { aiBrowserFullscreen?: boolean } | null)
+        ?.aiBrowserFullscreen
+    ) {
+      window.history.pushState(
+        { ...(window.history.state || {}), aiBrowserFullscreen: true },
+        "",
+        "/#browser"
+      );
+    }
+  }, []);
+
+  const closeBrowserFullscreen = useCallback(() => {
+    setBrowserFullscreen(false);
+    const hasFullscreenHistory =
+      window.location.hash.toLowerCase() === "#browser" ||
+      Boolean(
+        (window.history.state as { aiBrowserFullscreen?: boolean } | null)
+          ?.aiBrowserFullscreen
+      );
+    if (hasFullscreenHistory) {
+      window.history.back();
+    }
+  }, []);
+
+  const openLegal = useCallback((section: LegalSection) => {
+    setBrowserFullscreen(false);
+    setLegalSection(section);
+    const nextPath = section === "terms" ? "/terms" : "/privacy";
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState(null, "", nextPath);
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  const closeLegal = useCallback(() => {
+    setLegalSection(null);
+    if (window.location.pathname !== "/" || window.location.hash) {
+      window.history.pushState(null, "", "/");
+    }
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, []);
+
+  const scrollToSection = useCallback(
+    (sectionId: string) => {
+      if (legalSection) {
+        setLegalSection(null);
+        window.history.pushState(null, "", `/#${sectionId}`);
+        window.setTimeout(() => {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" });
+        }, 50);
+        return;
+      }
+      const el = document.getElementById(sectionId);
+      el?.scrollIntoView({ behavior: "smooth" });
+    },
+    [legalSection]
+  );
+
+  const scrollToReleases = useCallback(() => {
+    scrollToSection("releases");
+  }, [scrollToSection]);
+
+  const handleEscape = useCallback(() => {
+    if (commandDeckOpen) {
+      setCommandDeckOpen(false);
+    } else if (activeTool) {
+      setActiveTool(null);
+    } else if (browserFullscreen) {
+      closeBrowserFullscreen();
+    }
+  }, [commandDeckOpen, activeTool, browserFullscreen, closeBrowserFullscreen]);
+
+  useKeyboardShortcuts({
+    onToggleCommandDeck: () => setCommandDeckOpen((prev) => !prev),
+    onEscape: handleEscape,
+    onToggleBrowserFullscreen: () =>
+      browserFullscreen ? closeBrowserFullscreen() : openBrowserFullscreen(),
+    onToggleTheme: toggleTheme,
+  });
 
   return (
-    <ThemeProvider>
-      <div className="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
-        <Navbar
-          onDownloadClick={scrollToReleases}
-          onOpenBrowser={() => setBrowserFullscreen(true)}
+    <div className="relative min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] transition-colors duration-200">
+      <AuroraCloudBackground />
+
+      {legalSection ? (
+        <LegalPage
+          initialSection={legalSection}
+          onBackToApp={closeLegal}
+          onNavigateSection={(sec) => {
+            const nextPath = sec === "terms" ? "/terms" : "/privacy";
+            if (window.location.pathname !== nextPath) {
+              window.history.replaceState(null, "", nextPath);
+            }
+          }}
         />
-
-        <main>
-          <HeroSection
+      ) : (
+        <>
+          <Navbar
             onDownloadClick={scrollToReleases}
-            onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
-            onOpenBrowser={() => setBrowserFullscreen(true)}
+            onOpenBrowser={openBrowserFullscreen}
           />
 
-          <SmartToolsShowcase onSelectTool={setActiveTool} />
+          <main className="relative z-10">
+            <HeroSection
+              onDownloadClick={scrollToReleases}
+              onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
+              onOpenBrowser={openBrowserFullscreen}
+              onOpenCommandDeck={() => setCommandDeckOpen(true)}
+            />
 
-          <YtDlpDownloader />
+            <SmartToolsShowcase onSelectTool={setActiveTool} />
 
-          <AiWebBrowser
-            isFullscreen={browserFullscreen}
-            onOpenFullscreen={() => setBrowserFullscreen(true)}
-            onCloseFullscreen={() => setBrowserFullscreen(false)}
+            <YtDlpDownloader />
+
+            <AiWebBrowser
+              isFullscreen={browserFullscreen}
+              onOpenFullscreen={openBrowserFullscreen}
+              onCloseFullscreen={closeBrowserFullscreen}
+            />
+          </main>
+
+          <Footer
+            onOpenBrowser={openBrowserFullscreen}
+            onOpenLegal={openLegal}
           />
-        </main>
+        </>
+      )}
 
-        <Footer onOpenBrowser={() => setBrowserFullscreen(true)} />
+      <ToolModal toolId={activeTool} onClose={() => setActiveTool(null)} />
 
-        <ToolModal toolId={activeTool} onClose={() => setActiveTool(null)} />
-      </div>
+      <CommandDeckModal
+        open={commandDeckOpen}
+        onClose={() => setCommandDeckOpen(false)}
+        onLaunchTool={(id) => {
+          if (legalSection) closeLegal();
+          setActiveTool(id);
+        }}
+        onOpenBrowser={openBrowserFullscreen}
+        onJumpToSection={scrollToSection}
+        onOpenLegal={openLegal}
+      />
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppShell />
     </ThemeProvider>
   );
 }

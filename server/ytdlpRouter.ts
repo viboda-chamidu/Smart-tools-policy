@@ -14,10 +14,13 @@ const __dirname = path.dirname(__filename);
 
 const YTDLP_BIN_LOCAL = path.resolve(__dirname, "..", "bin", "yt-dlp");
 const YTDLP_TMP_DIR = path.join(os.tmpdir(), "smart-tools-ytdlp");
+const COOKIES_TMP_DIR = path.join(os.tmpdir(), "smart-tools-cookies");
 
 fs.mkdirSync(YTDLP_TMP_DIR, { recursive: true });
+fs.mkdirSync(COOKIES_TMP_DIR, { recursive: true });
 
 let cachedWrapper: InstanceType<typeof YTDlpWrap> | null = null;
+const sessionCookieFiles = new Map<string, { filePath: string; createdAt: number }>();
 
 async function getYtDlpWrapper(): Promise<InstanceType<typeof YTDlpWrap>> {
   if (cachedWrapper) return cachedWrapper;
@@ -30,6 +33,108 @@ async function getYtDlpWrapper(): Promise<InstanceType<typeof YTDlpWrap>> {
 
   cachedWrapper = new YTDlpWrap(YTDLP_BIN_LOCAL);
   return cachedWrapper;
+}
+
+interface ResolvedCredentialArgs {
+  args: string[];
+  cleanupPath?: string;
+}
+
+/**
+ * Resolves optional user credentials (session file ID, Netscape cookies string,
+ * server file path, or HTTP Cookie header string) into yt-dlp arguments.
+ */
+function resolveCredentialArgs(options: {
+  sessionId?: unknown;
+  cookiesInput?: unknown;
+  cookiesMode?: unknown;
+  headerCookies?: unknown;
+}): ResolvedCredentialArgs {
+  const { sessionId, cookiesInput, cookiesMode, headerCookies } = options;
+
+  // 1. Check uploaded cookies.txt session ID
+  if (typeof sessionId === "string" && sessionCookieFiles.has(sessionId)) {
+    const entry = sessionCookieFiles.get(sessionId)!;
+    if (fs.existsSync(entry.filePath)) {
+      return { args: ["--cookies", entry.filePath] };
+    }
+  }
+
+  // 2. Check inline cookies string, path, or X-Media-Cookies header
+  const rawValue =
+    typeof cookiesInput === "string" && cookiesInput.trim()
+      ? cookiesInput.trim()
+      : typeof headerCookies === "string" && headerCookies.trim()
+        ? headerCookies.trim()
+        : "";
+
+  if (rawValue) {
+    const mode =
+      cookiesMode === "header" || cookiesMode === "file" ? cookiesMode : "auto";
+
+    // Explicit cookie-file path or auto-detected existing file path
+    const looksLikePath =
+      !rawValue.includes("\n") &&
+      !rawValue.includes(";") &&
+      (rawValue.startsWith("/") || rawValue.startsWith("./") || rawValue.endsWith(".txt"));
+
+    if (mode === "file" || (mode === "auto" && looksLikePath)) {
+      const resolvedPath = path.resolve(rawValue);
+      if (fs.existsSync(resolvedPath)) {
+        return { args: ["--cookies", resolvedPath] };
+      }
+      // If user explicitly chose file mode or pasted Netscape multi-line text, write temp file
+      if (rawValue.includes("\n") || rawValue.includes("\t")) {
+        const tempPath = path.join(
+          COOKIES_TMP_DIR,
+          `inline_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.txt`
+        );
+        fs.writeFileSync(tempPath, rawValue, { encoding: "utf8", mode: 0o600 });
+        return { args: ["--cookies", tempPath], cleanupPath: tempPath };
+      }
+    }
+
+    // Netscape multi-line cookies string in auto mode
+    if (
+      mode === "auto" &&
+      (rawValue.includes("# Netscape") || (rawValue.includes("\n") && rawValue.includes("\t")))
+    ) {
+      const tempPath = path.join(
+        COOKIES_TMP_DIR,
+        `netscape_${Date.now()}_${Math.random().toString(36).slice(2, 8)}.txt`
+      );
+      fs.writeFileSync(tempPath, rawValue, { encoding: "utf8", mode: 0o600 });
+      return { args: ["--cookies", tempPath], cleanupPath: tempPath };
+    }
+
+    // Standard HTTP Cookie header string (e.g. "SID=...; HSID=...; CONSENT=...")
+    const sanitizedHeader = rawValue.replace(/[\r\n]+/g, " ").trim();
+    return { args: ["--add-header", `Cookie:${sanitizedHeader}`] };
+  }
+
+  // 3. Fallback to server env path if configured
+  const envPath = process.env.YTDLP_COOKIES_PATH?.trim();
+  if (envPath && fs.existsSync(envPath)) {
+    return { args: ["--cookies", envPath] };
+  }
+
+  return { args: [] };
+}
+
+function sanitizeMediaError(raw: string): string {
+  const lower = raw.toLowerCase();
+  if (
+    lower.includes("sign in to confirm you’re not a bot") ||
+    lower.includes("sign in to confirm you're not a bot") ||
+    lower.includes("use --cookies")
+  ) {
+    return "YouTube blocked unauthenticated server access from this cloud IP. Open Credentials & Cookies Settings below to paste a Cookie header, enter a cookies file path, or upload cookies.txt.";
+  }
+  const errorLine = raw
+    .split("\n")
+    .find((l) => l.includes("ERROR:"))
+    ?.replace(/^.*ERROR:\s*/i, "");
+  return (errorLine || raw).replace(/https?:\/\/github\.com\/yt-dlp\/\S+/gi, "").trim();
 }
 
 function validateHttpUrl(raw: unknown): string | null {
@@ -45,6 +150,57 @@ function validateHttpUrl(raw: unknown): string | null {
   } catch {
     return null;
   }
+}
+
+function extractYouTubeId(rawUrl: string): string | null {
+  try {
+    const u = new URL(rawUrl);
+    if (u.hostname.includes("youtu.be")) {
+      return u.pathname.replace(/^\//, "").split("/")[0] || null;
+    }
+    if (u.hostname.includes("youtube.com")) {
+      if (u.searchParams.get("v")) return u.searchParams.get("v");
+      const parts = u.pathname.split("/").filter(Boolean);
+      if (parts[0] === "shorts" || parts[0] === "embed" || parts[0] === "live") {
+        return parts[1] || null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+async function fetchYouTubeOEmbedFallback(validUrl: string) {
+  const videoId = extractYouTubeId(validUrl);
+  if (!videoId) return null;
+
+  const res = await fetch(
+    `https://www.youtube.com/oembed?url=${encodeURIComponent(validUrl)}&format=json`
+  );
+  if (!res.ok) return null;
+
+  const data = (await res.json()) as {
+    title?: string;
+    author_name?: string;
+    thumbnail_url?: string;
+  };
+
+  return {
+    id: videoId,
+    url: validUrl,
+    platform: "YouTube",
+    title: data.title || "YouTube Video",
+    creator: data.author_name || "YouTube Creator",
+    duration: "Live Stream",
+    views: "Metadata verified",
+    publishedAt: "YouTube",
+    thumbnailUrl:
+      data.thumbnail_url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+    estimatedSourceMb: null,
+    authRequired: true,
+    isDemoMode: false,
+  };
 }
 
 function detectPlatformServer(rawUrl: string): string {
@@ -179,7 +335,6 @@ function serializeJob(job: DownloadJob) {
   };
 }
 
-// Cleanup completed jobs older than 20 minutes
 setInterval(() => {
   const cutoff = Date.now() - 20 * 60 * 1000;
   for (const [jobId, job] of downloadJobs.entries()) {
@@ -192,12 +347,21 @@ setInterval(() => {
       downloadJobs.delete(jobId);
     }
   }
+  for (const [sid, entry] of sessionCookieFiles.entries()) {
+    if (entry.createdAt < cutoff * 3) {
+      try {
+        fs.rmSync(entry.filePath, { force: true });
+      } catch {
+        // Ignore
+      }
+      sessionCookieFiles.delete(sid);
+    }
+  }
 }, 5 * 60 * 1000).unref();
 
 export function createYtDlpRouter(): express.Router {
   const router = express.Router();
 
-  // Wrapper health & version
   router.get("/status", async (_req, res) => {
     try {
       const wrapper = await getYtDlpWrapper();
@@ -216,8 +380,47 @@ export function createYtDlpRouter(): express.Router {
     }
   });
 
-  // REST info handler shared by POST /info and GET /v1/info
-  const handleInfo = async (rawUrl: unknown, res: express.Response) => {
+  router.post("/session-cookies", (req, res) => {
+    const rawCookies =
+      typeof req.body?.cookiesText === "string" ? req.body.cookiesText.trim() : "";
+    if (!rawCookies || rawCookies.length > 512 * 1024) {
+      return res.status(400).json({
+        error: "Provide a valid Netscape cookies.txt payload (under 512 KB).",
+      });
+    }
+
+    const sessionId = `ck_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+    const cookiePath = path.join(COOKIES_TMP_DIR, `${sessionId}.txt`);
+    fs.writeFileSync(cookiePath, rawCookies, { encoding: "utf8", mode: 0o600 });
+    sessionCookieFiles.set(sessionId, { filePath: cookiePath, createdAt: Date.now() });
+
+    return res.json({ sessionId });
+  });
+
+  router.delete("/session-cookies/:sessionId", (req, res) => {
+    const sid = req.params.sessionId;
+    const entry = sessionCookieFiles.get(sid);
+    if (entry) {
+      try {
+        fs.rmSync(entry.filePath, { force: true });
+      } catch {
+        // Ignore
+      }
+      sessionCookieFiles.delete(sid);
+    }
+    return res.json({ cleared: true });
+  });
+
+  const handleInfo = async (
+    rawUrl: unknown,
+    credOptions: {
+      sessionId?: unknown;
+      cookiesInput?: unknown;
+      cookiesMode?: unknown;
+      headerCookies?: unknown;
+    },
+    res: express.Response
+  ) => {
     const validUrl = validateHttpUrl(rawUrl);
     if (!validUrl) {
       return res.status(400).json({
@@ -225,13 +428,13 @@ export function createYtDlpRouter(): express.Router {
       });
     }
 
+    const cred = resolveCredentialArgs(credOptions);
+
     try {
       const wrapper = await getYtDlpWrapper();
-      const info = await wrapper.getVideoInfo([
-        validUrl,
-        "--no-playlist",
-        "--no-warnings",
-      ]);
+      const args = [validUrl, "--no-playlist", "--no-warnings", ...cred.args];
+
+      const info = await wrapper.getVideoInfo(args);
 
       const viewCount =
         typeof info.view_count === "number"
@@ -266,25 +469,64 @@ export function createYtDlpRouter(): express.Router {
         estimatedSourceMb: filesizeBytes
           ? Number((filesizeBytes / (1024 * 1024)).toFixed(1))
           : null,
+        authRequired: false,
         isDemoMode: false,
       });
     } catch (err: unknown) {
-      const message =
+      const rawMsg =
         err instanceof Error ? err.message : "Failed to inspect media URL.";
-      const clean =
-        message
-          .split("\n")
-          .find((l) => l.includes("ERROR:"))
-          ?.replace(/^.*ERROR:\s*/i, "") || message;
+
+      if (
+        (rawMsg.toLowerCase().includes("not a bot") ||
+          rawMsg.toLowerCase().includes("use --cookies")) &&
+        extractYouTubeId(validUrl)
+      ) {
+        const fallback = await fetchYouTubeOEmbedFallback(validUrl);
+        if (fallback) {
+          return res.json(fallback);
+        }
+      }
+
+      const clean = sanitizeMediaError(rawMsg);
       console.error("[/api/ytdlp/info] Error:", clean);
       return res.status(422).json({ error: clean });
+    } finally {
+      if (cred.cleanupPath) {
+        try {
+          fs.rmSync(cred.cleanupPath, { force: true });
+        } catch {
+          // Ignore
+        }
+      }
     }
   };
 
-  router.post("/info", (req, res) => handleInfo(req.body?.url, res));
-  router.get("/v1/info", (req, res) => handleInfo(req.query?.url, res));
+  router.post("/info", (req, res) =>
+    handleInfo(
+      req.body?.url,
+      {
+        sessionId: req.body?.cookieSessionId,
+        cookiesInput: req.body?.cookiesInput,
+        cookiesMode: req.body?.cookiesMode ?? req.headers["x-cookies-mode"],
+        headerCookies: req.headers["x-media-cookies"],
+      },
+      res
+    )
+  );
 
-  // Create download job via yt-dlp-wrap EventEmitter
+  router.get("/v1/info", (req, res) =>
+    handleInfo(
+      req.query?.url,
+      {
+        sessionId: req.query?.cookieSessionId,
+        cookiesInput: req.query?.cookiesInput,
+        cookiesMode: req.query?.cookiesMode ?? req.headers["x-cookies-mode"],
+        headerCookies: req.headers["x-media-cookies"],
+      },
+      res
+    )
+  );
+
   const handleCreateJob = async (req: express.Request, res: express.Response) => {
     const validUrl = validateHttpUrl(req.body?.url);
     if (!validUrl) {
@@ -297,6 +539,12 @@ export function createYtDlpRouter(): express.Router {
         : "1080p-mp4";
     const preset = PRESET_ARGS_MAP[presetId];
     const flags = req.body?.flags ?? {};
+    const cred = resolveCredentialArgs({
+      sessionId: req.body?.cookieSessionId,
+      cookiesInput: req.body?.cookiesInput,
+      cookiesMode: req.body?.cookiesMode ?? req.headers["x-cookies-mode"],
+      headerCookies: req.headers["x-media-cookies"],
+    });
 
     const jobId = `job_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const jobDir = path.join(YTDLP_TMP_DIR, jobId);
@@ -326,6 +574,7 @@ export function createYtDlpRouter(): express.Router {
       "--no-playlist",
       "--no-warnings",
       ...preset.args,
+      ...cred.args,
       "-o",
       path.join(jobDir, "%(title).80s.%(ext)s"),
     ];
@@ -346,6 +595,16 @@ export function createYtDlpRouter(): express.Router {
     if (flags.restrictFilenames) {
       args.push("--restrict-filenames");
     }
+
+    const cleanupInlineCookie = () => {
+      if (cred.cleanupPath) {
+        try {
+          fs.rmSync(cred.cleanupPath, { force: true });
+        } catch {
+          // Ignore
+        }
+      }
+    };
 
     try {
       const wrapper = await getYtDlpWrapper();
@@ -381,18 +640,15 @@ export function createYtDlpRouter(): express.Router {
       });
 
       emitter.on("error", (err: Error) => {
+        cleanupInlineCookie();
         if (job.stage === "cancelled") return;
-        const clean =
-          err.message
-            .split("\n")
-            .find((l) => l.includes("ERROR:"))
-            ?.replace(/^.*ERROR:\s*/i, "") || err.message;
         job.stage = "error";
-        job.error = clean || "Media wrapper failed during transfer.";
+        job.error = sanitizeMediaError(err.message);
         notifyJobListeners(job);
       });
 
       emitter.on("close", (code: number | null) => {
+        cleanupInlineCookie();
         if (job.stage === "cancelled" || job.stage === "error") return;
         if (code === 0 && fs.existsSync(jobDir)) {
           const files = fs
@@ -421,8 +677,11 @@ export function createYtDlpRouter(): express.Router {
 
       return res.status(202).json({ jobId });
     } catch (err: unknown) {
+      cleanupInlineCookie();
       job.stage = "error";
-      job.error = err instanceof Error ? err.message : "Could not launch media job.";
+      job.error = sanitizeMediaError(
+        err instanceof Error ? err.message : "Could not launch media job."
+      );
       return res.status(500).json({ error: job.error });
     }
   };
@@ -430,7 +689,6 @@ export function createYtDlpRouter(): express.Router {
   router.post("/download", handleCreateJob);
   router.post("/v1/jobs", handleCreateJob);
 
-  // Poll job status
   const handleGetJob = (req: express.Request, res: express.Response) => {
     const job = downloadJobs.get(req.params.jobId);
     if (!job) {
@@ -442,7 +700,6 @@ export function createYtDlpRouter(): express.Router {
   router.get("/job/:jobId", handleGetJob);
   router.get("/v1/jobs/:jobId", handleGetJob);
 
-  // Real-time Server-Sent Events (SSE) progress stream
   router.get("/job/:jobId/stream", (req, res) => {
     const job = downloadJobs.get(req.params.jobId);
     if (!job) {
@@ -470,7 +727,6 @@ export function createYtDlpRouter(): express.Router {
     });
   });
 
-  // Stream completed file
   const handleDownloadFile = (req: express.Request, res: express.Response) => {
     const job = downloadJobs.get(req.params.jobId);
     if (!job || job.stage !== "complete" || !job.filePath || !fs.existsSync(job.filePath)) {
@@ -485,7 +741,6 @@ export function createYtDlpRouter(): express.Router {
   router.get("/file/:jobId", handleDownloadFile);
   router.get("/v1/jobs/:jobId/file", handleDownloadFile);
 
-  // Cancel active job
   const handleCancelJob = (req: express.Request, res: express.Response) => {
     const job = downloadJobs.get(req.params.jobId);
     if (!job) {

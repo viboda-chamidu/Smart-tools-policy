@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { ArrowUp, Check, Download, Globe, Smartphone } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import type { LegalSection } from "./LegalPage";
 
 interface FooterProps {
   onOpenBrowser: () => void;
+  onOpenLegal: (section: LegalSection) => void;
 }
 
 const RELEASE_NOTES = [
@@ -26,7 +28,7 @@ const RELEASE_NOTES = [
   },
 ];
 
-export function Footer({ onOpenBrowser }: FooterProps) {
+export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [showChangelog, setShowChangelog] = useState(false);
 
@@ -58,7 +60,7 @@ export function Footer({ onOpenBrowser }: FooterProps) {
   return (
     <footer
       id="releases"
-      className="border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] pt-16 pb-12 transition-colors duration-200"
+      className="relative z-10 border-t border-[var(--border-subtle)] glass-surface pt-16 pb-12 transition-colors duration-200"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         {/* GTA-Styled Vice City Release Banner */}
@@ -172,6 +174,27 @@ export function Footer({ onOpenBrowser }: FooterProps) {
             </span>
             <span aria-hidden="true">·</span>
             <span>© 2026 Smart Tools Suite</span>
+            <span aria-hidden="true">·</span>
+            <a
+              href="/privacy"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegal("privacy");
+              }}
+              className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              Privacy Policy
+            </a>
+            <a
+              href="/terms"
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenLegal("terms");
+              }}
+              className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
+            >
+              Terms of Service
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">
