@@ -146,7 +146,7 @@ export function ToolModal({ toolId, onClose }: ToolModalProps) {
 }
 
 function QrStudioTool() {
-  const [text, setText] = useState("https://smart-tools.app/leonida");
+  const [text, setText] = useState("https://smart-tools.app");
   const [fgColor, setFgColor] = useState("#0F172A");
   const [dataUrl, setDataUrl] = useState<string>("");
 
@@ -380,7 +380,7 @@ function ImageCompressorTool() {
   const [originalSizeKb, setOriginalSizeKb] = useState<number>(0);
   const [compressedSizeKb, setCompressedSizeKb] = useState<number>(0);
   const [compressedUrl, setCompressedUrl] = useState<string>("");
-  const [fileName, setFileName] = useState<string>("leonida_skyline.jpg");
+  const [fileName, setFileName] = useState<string>("sample_skyline.jpg");
   const [sourceImg, setSourceImg] = useState<HTMLImageElement | null>(null);
 
   const runCompression = (img: HTMLImageElement, q: number) => {
@@ -420,7 +420,7 @@ function ImageCompressorTool() {
       } catch {
         setOriginalSizeKb(420);
       }
-      setFileName("leonida_daylight_skyline.jpg");
+      setFileName("sample_skyline.jpg");
       setSourceImg(img);
       runCompression(img, quality);
     };

@@ -61,9 +61,11 @@ export function AuroraCloudBackground() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { theme } = useTheme();
   const themeRef = useRef(theme);
+  const redrawRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     themeRef.current = theme;
+    redrawRef.current?.();
   }, [theme]);
 
   useEffect(() => {
@@ -487,6 +489,10 @@ export function AuroraCloudBackground() {
       }
     };
 
+    redrawRef.current = () => {
+      renderFrame(false);
+    };
+
     window.addEventListener("resize", handleResize);
 
     if (prefersReducedMotion) {
@@ -504,6 +510,7 @@ export function AuroraCloudBackground() {
     }
 
     return () => {
+      redrawRef.current = null;
       cancelAnimationFrame(rafId);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("mousemove", handleMouseMove);

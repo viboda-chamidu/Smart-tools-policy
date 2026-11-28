@@ -222,8 +222,9 @@
         const nextDark = !document.documentElement.classList.contains("dark");
         document.documentElement.classList.toggle("dark", nextDark);
         document.documentElement.style.colorScheme = nextDark ? "dark" : "light";
-        localStorage.setItem("smart-tools-theme", nextDark ? "dark" : "light");
+        try { localStorage.setItem("smart-tools-theme", nextDark ? "dark" : "light"); } catch {}
         syncLabel();
+        window.dispatchEvent(new CustomEvent("smart-tools-theme-change", { detail: { isDark: nextDark } }));
       });
 
       const canvas = document.getElementById("auroraCanvas");
@@ -266,6 +267,7 @@
       for (let i = 0; i < 30; i++) spawn(Math.random() * width, Math.random() * height, 0.4, 1);
       const renderFrame = (advance = true) => {
         const isDark = document.documentElement.classList.contains("dark");
+        canvas.style.backgroundColor = isDark ? "#030712" : "#f8fafc";
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
         ctx.fillRect(0, 0, width, height);
@@ -323,9 +325,17 @@
         }
       };
       window.addEventListener("resize", () => {
-        width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight;
+        width = canvas.width = window.innerWidth || document.documentElement.clientWidth || 1280;
+        height = canvas.height = window.innerHeight || document.documentElement.clientHeight || 800;
         if (prefersReducedMotion) renderFrame(false);
       });
+      window.addEventListener("smart-tools-theme-change", () => renderFrame(false));
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(() => renderFrame(false)).observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class"],
+        });
+      }
       if (prefersReducedMotion) {
         renderFrame(false);
       } else {

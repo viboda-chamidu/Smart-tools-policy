@@ -12,7 +12,7 @@ interface FooterProps {
 
 const RELEASE_NOTES = [
   {
-    version: "v4.2.0 Leonida Daylight",
+    version: "v4.2.0 Smart Tools",
     date: "November 2026",
     items: [
       "Dual-theme Light & Dark glassmorphic workspace with localStorage sync",
@@ -74,7 +74,7 @@ export function Footer({ onOpenBrowser, onOpenLegal, onDownloadApk }: FooterProp
                 onClick={() => setShowChangelog((prev) => !prev)}
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:border-[#FF2A85]/50 cursor-pointer"
               >
-                <span className="vice-gradient-text font-bold">v4.2.0 Leonida</span>
+                <span className="vice-gradient-text font-bold">v4.2.0 Release</span>
                 <span aria-hidden="true">·</span>
                 <span>{showChangelog ? "Hide Changelog" : "View Changelog"}</span>
               </button>

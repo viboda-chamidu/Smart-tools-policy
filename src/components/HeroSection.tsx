@@ -88,9 +88,6 @@ export function HeroSection({
               transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
               className="flex flex-wrap items-center justify-between gap-4"
             >
-              <p className="text-sm font-medium tracking-wide text-[var(--text-secondary)]">
-                Leonida Edition
-              </p>
               <ThemeToggle />
             </motion.div>
 
@@ -208,18 +205,18 @@ export function HeroSection({
                   </span>
                 </div>
 
-                {/* Leonida Skyline Header Banner inside Mockup */}
-                <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#E0F2FE] via-[#FCE7F3] to-[#FEF3C7] dark:from-slate-900 dark:via-slate-800 dark:to-slate-900">
+                {/* Skyline Header Banner inside Mockup */}
+                <div className="relative h-44 w-full overflow-hidden bg-gradient-to-br from-[#E0F2FE] via-[#FCE7F3] to-[#FEF3C7] dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900">
                   {!heroImgFailed ? (
                     <img
                       src="/src/assets/images/leonida_daylight_skyline_1795627002335.jpg"
-                      alt="Leonida coastal skyline in crisp daylight"
+                      alt="Coastal skyline backdrop"
                       referrerPolicy="no-referrer"
                       onError={() => setHeroImgFailed(true)}
-                      className="h-full w-full object-cover object-center"
+                      className="h-full w-full object-cover object-center transition-all duration-500 dark:brightness-[0.62] dark:contrast-125 dark:saturate-125"
                     />
                   ) : null}
-                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent" />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-slate-950/15 to-transparent transition-colors duration-500 dark:from-slate-950/90 dark:via-indigo-950/55 dark:to-slate-950/35" />
                   <div className="absolute inset-x-0 bottom-0 p-4 text-white">
                     <p className="text-[11px] font-medium text-cyan-200">
                       Workspace Ready · Local &amp; Cloud Sync
