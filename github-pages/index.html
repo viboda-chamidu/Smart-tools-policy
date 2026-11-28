@@ -397,6 +397,9 @@
 
               <div id="videoScreenWrap" class="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner" style="aspect-ratio: 768 / 576;">
                 <video id="demoVideo" src="https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4" autoplay loop muted playsinline preload="auto" class="h-full w-full object-contain"></video>
+                <img id="phoneSlideBg" alt="" aria-hidden="true" class="hidden absolute inset-0 h-full w-full object-cover" />
+                <img id="phoneSlideImg" alt="Smart Tools app preview" class="hidden absolute inset-0 h-full w-full object-cover transition-opacity duration-700 ease-out opacity-0" />
+                <div id="phoneSlideDots" class="hidden absolute inset-x-0 bottom-2.5 z-10 flex items-center justify-center gap-1.5"></div>
                 <button id="videoMuteBtn" type="button" aria-label="Unmute app preview video" class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 cursor-pointer">
                   <span id="muteLabel">Unmute</span>
                 </button>
@@ -974,13 +977,17 @@
       attachTilt("heroStage", "heroCard", 4, -6);
       attachTilt("phoneStage", "phoneCard", 3, -5);
 
-      // Video Mute/Unmute & Aspect Ratio
+      // Video Mute/Unmute & Aspect Ratio + Play Store Assets Fade-In Loop
       const demoVideo = document.getElementById("demoVideo");
       const videoWrap = document.getElementById("videoScreenWrap");
+      const phoneCard = document.getElementById("phoneCard");
       const muteBtn = document.getElementById("videoMuteBtn");
       const muteLabel = document.getElementById("muteLabel");
+      const phoneSlideBg = document.getElementById("phoneSlideBg");
+      const phoneSlideImg = document.getElementById("phoneSlideImg");
+      const phoneSlideDots = document.getElementById("phoneSlideDots");
       demoVideo?.addEventListener("loadedmetadata", () => {
-        if (demoVideo.videoWidth > 0 && demoVideo.videoHeight > 0 && videoWrap) {
+        if (demoVideo.videoWidth > 0 && demoVideo.videoHeight > 0 && videoWrap && phoneSlideImg?.classList.contains("hidden")) {
           videoWrap.style.aspectRatio = `${demoVideo.videoWidth} / ${demoVideo.videoHeight}`;
         }
       });
@@ -990,6 +997,138 @@
         if (!demoVideo.muted) demoVideo.play().catch(() => {});
         muteLabel.textContent = demoVideo.muted ? "Unmute" : "Mute";
       });
+
+      (async () => {
+        if (!phoneSlideImg || !videoWrap) return;
+        let rawImages = [];
+        if (!window.location.hostname.endsWith("github.io")) {
+          try {
+            const res = await fetch("/api/apk/play-store-assets");
+            const data = await res.json();
+            if (data && data.ready && Array.isArray(data.images) && data.images.length > 0) {
+              rawImages = data.images;
+            }
+          } catch {}
+        }
+        if (rawImages.length === 0) {
+          try {
+            const mRes = await fetch("./assets/play-store-assets/manifest.json");
+            if (mRes.ok) {
+              const mData = await mRes.json();
+              if (mData && Array.isArray(mData.images) && mData.images.length > 0) {
+                rawImages = mData.images
+                  .filter((f) => !/app_icon/i.test(f))
+                  .map((f) => "./assets/play-store-assets/" + encodeURIComponent(f));
+              }
+            }
+          } catch {}
+        }
+        if (rawImages.length === 0) return;
+
+        // One-shot Cache Storage + memory preload of all screenshots at once
+        const cache = "caches" in window
+          ? await window.caches.open("smart-tools-play-assets-v1").catch(() => null)
+          : null;
+        const images = await Promise.all(
+          rawImages.map(async (url) => {
+            try {
+              let res = cache ? await cache.match(url) : null;
+              if (!res || !res.ok) {
+                const net = await fetch(url, { cache: "force-cache" });
+                if (net.ok) {
+                  if (cache) await cache.put(url, net.clone()).catch(() => {});
+                  res = net;
+                }
+              }
+              if (res && res.ok) {
+                const objUrl = URL.createObjectURL(await res.blob());
+                const pre = new Image();
+                pre.src = objUrl;
+                await pre.decode().catch(() => {});
+                return objUrl;
+              }
+            } catch {}
+            const fallback = new Image();
+            fallback.src = url;
+            await fallback.decode().catch(() => {});
+            return url;
+          })
+        );
+
+        let idx = 0;
+        if (demoVideo) {
+          demoVideo.pause();
+          demoVideo.classList.add("hidden");
+        }
+        muteBtn?.classList.add("hidden");
+        videoWrap.style.aspectRatio = "768 / 1376";
+        if (phoneCard) {
+          phoneCard.classList.remove("max-w-[480px]", "pl-4");
+          phoneCard.classList.add("max-w-[300px]", "pt-5");
+        }
+        phoneSlideBg?.classList.remove("hidden");
+        phoneSlideImg.classList.remove("hidden");
+        if (images.length > 1 && phoneSlideDots) {
+          phoneSlideDots.classList.remove("hidden");
+          phoneSlideDots.replaceChildren();
+          images.forEach((_src, i) => {
+            const dot = document.createElement("button");
+            dot.type = "button";
+            dot.setAttribute("aria-label", "View screenshot " + (i + 1));
+            dot.className = "h-1.5 rounded-full transition-all duration-300 cursor-pointer " + (i === 0 ? "w-5 bg-white" : "w-1.5 bg-white/45");
+            dot.addEventListener("click", () => showSlide(i));
+            phoneSlideDots.appendChild(dot);
+          });
+        }
+
+        const showSlide = (nextIdx, dir = 1) => {
+          const prevSrc = phoneSlideImg.getAttribute("src");
+          idx = ((nextIdx % images.length) + images.length) % images.length;
+          const nextSrc = images[idx];
+          if (phoneSlideBg && prevSrc) {
+            phoneSlideBg.style.transition = "none";
+            phoneSlideBg.style.opacity = "1";
+            phoneSlideBg.style.transform = "translateX(0%) scale(1)";
+            phoneSlideBg.src = prevSrc;
+          }
+          phoneSlideImg.style.transition = "none";
+          phoneSlideImg.style.opacity = "0";
+          phoneSlideImg.style.transform = `translateX(${dir > 0 ? "18%" : "-18%"}) scale(1.01)`;
+          phoneSlideImg.onload = () => {
+            if (phoneSlideImg.naturalWidth > 0 && phoneSlideImg.naturalHeight > 0) {
+              videoWrap.style.aspectRatio = `${phoneSlideImg.naturalWidth} / ${phoneSlideImg.naturalHeight}`;
+              const portrait = phoneSlideImg.naturalHeight >= phoneSlideImg.naturalWidth;
+              if (phoneCard) {
+                phoneCard.classList.toggle("max-w-[300px]", portrait);
+                phoneCard.classList.toggle("max-w-[480px]", !portrait);
+              }
+            }
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                if (phoneSlideBg && prevSrc) {
+                  phoneSlideBg.style.transition = "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 720ms cubic-bezier(0.16, 1, 0.3, 1)";
+                  phoneSlideBg.style.transform = `translateX(${dir > 0 ? "-22%" : "22%"}) scale(0.98)`;
+                  phoneSlideBg.style.opacity = "0";
+                }
+                phoneSlideImg.style.transition = "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 720ms cubic-bezier(0.16, 1, 0.3, 1)";
+                phoneSlideImg.style.transform = "translateX(0%) scale(1)";
+                phoneSlideImg.style.opacity = "1";
+              });
+            });
+          };
+          phoneSlideImg.src = nextSrc;
+          if (phoneSlideDots) {
+            Array.from(phoneSlideDots.children).forEach((d, i) => {
+              d.className = "h-1.5 rounded-full transition-all duration-300 cursor-pointer " + (i === idx ? "w-5 bg-white" : "w-1.5 bg-white/45");
+            });
+          }
+        };
+
+        showSlide(0, 1);
+        if (images.length > 1) {
+          window.setInterval(() => showSlide(idx + 1, 1), 3200);
+        }
+      })();
 
       // Tool Filter
       document.querySelectorAll(".filter-btn").forEach((btn) => {

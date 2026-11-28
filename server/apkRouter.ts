@@ -1,4 +1,6 @@
 import express from "express";
+import fs from "fs";
+import path from "path";
 import { Readable } from "stream";
 import type { ReadableStream as NodeWebReadableStream } from "stream/web";
 
@@ -8,6 +10,11 @@ const RELEASE_TAG = "v1.0.2";
 const APK_FILENAME = "SmartTools-v1.0.2-release.apk";
 const DIRECT_RELEASE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${RELEASE_TAG}/${APK_FILENAME}`;
 const RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tags/${RELEASE_TAG}`;
+const PLAY_STORE_ASSETS_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/play-store-assets?ref=main`;
+const PUBLIC_ASSETS_DIR = path.resolve(process.cwd(), "public", "play-store-assets");
+const GHPAGES_ASSETS_DIR = path.resolve(process.cwd(), "github-pages", "assets", "play-store-assets");
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp)$/i;
+const SAFE_FILENAME_RE = /^[a-zA-Z0-9._-]+\.(png|jpe?g|webp)$/i;
 
 interface CachedAsset {
   assetApiUrl: string;
@@ -279,6 +286,156 @@ export function createApkRouter() {
         "This release is hosted in a private GitHub repository. Add a read-only GITHUB_RELEASE_TOKEN to server environment secrets to proxy APK downloads.",
       directUrl: DIRECT_RELEASE_URL,
     });
+  });
+
+  function listLocalPlayStoreAssets(): string[] {
+    try {
+      if (!fs.existsSync(PUBLIC_ASSETS_DIR)) return [];
+      return fs
+        .readdirSync(PUBLIC_ASSETS_DIR)
+        .filter((f) => SAFE_FILENAME_RE.test(f) && !/app_icon/i.test(f))
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    } catch {
+      return [];
+    }
+  }
+
+  function writeStaticManifest(files: string[]) {
+    try {
+      fs.mkdirSync(GHPAGES_ASSETS_DIR, { recursive: true });
+      fs.writeFileSync(
+        path.join(GHPAGES_ASSETS_DIR, "manifest.json"),
+        JSON.stringify({ images: files.filter((f) => !/app_icon/i.test(f)) }, null, 2),
+        "utf8"
+      );
+    } catch {
+      // Ignore static manifest write errors
+    }
+  }
+
+  router.get("/play-store-assets", async (_req, res) => {
+    const existing = listLocalPlayStoreAssets();
+    if (existing.length > 0) {
+      writeStaticManifest(existing);
+      return res.json({
+        ready: true,
+        source: "local",
+        images: existing.map((f) => `/play-store-assets/${encodeURIComponent(f)}`),
+        filenames: existing,
+      });
+    }
+
+    const token = process.env.GITHUB_RELEASE_TOKEN?.trim() || "";
+    const headers: Record<string, string> = {
+      Accept: "application/vnd.github+json",
+      "User-Agent": "SmartTools-Assets-Sync",
+      "X-GitHub-Api-Version": "2022-11-28",
+    };
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    try {
+      const listRes = await fetch(PLAY_STORE_ASSETS_API_URL, {
+        headers,
+        signal: AbortSignal.timeout(12000),
+      });
+
+      if (!listRes.ok) {
+        return res.json({
+          ready: false,
+          source: "none",
+          images: [],
+          reason:
+            listRes.status === 404 || listRes.status === 401 || listRes.status === 403
+              ? "GITHUB_RELEASE_TOKEN_REQUIRED"
+              : `GITHUB_API_${listRes.status}`,
+          message:
+            "play-store-assets is in a private GitHub repository. Add GITHUB_RELEASE_TOKEN (Contents: Read-only) in Secrets or upload the screenshots here to copy them into the app.",
+        });
+      }
+
+      const items = (await listRes.json()) as Array<{
+        type?: string;
+        name?: string;
+        url?: string;
+        download_url?: string | null;
+      }>;
+
+      if (!Array.isArray(items)) {
+        return res.json({ ready: false, source: "none", images: [], reason: "EMPTY_FOLDER" });
+      }
+
+      const imageEntries = items
+        .filter((it) => it.type === "file" && typeof it.name === "string" && IMAGE_EXT_RE.test(it.name))
+        .sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { numeric: true }));
+
+      if (imageEntries.length === 0) {
+        return res.json({ ready: false, source: "none", images: [], reason: "NO_IMAGES" });
+      }
+
+      fs.mkdirSync(PUBLIC_ASSETS_DIR, { recursive: true });
+      fs.mkdirSync(GHPAGES_ASSETS_DIR, { recursive: true });
+
+      const savedNames: string[] = [];
+      for (const entry of imageEntries) {
+        const rawName = path.basename(String(entry.name)).replace(/[^a-zA-Z0-9._-]/g, "_");
+        if (!SAFE_FILENAME_RE.test(rawName)) continue;
+
+        const targetUrl = entry.url || entry.download_url || null;
+        if (!targetUrl) continue;
+        const parsedTarget = isAllowedGitHubDownloadLocation(targetUrl);
+        if (!parsedTarget) continue;
+
+        const dlHeaders: Record<string, string> = {
+          "User-Agent": "SmartTools-Assets-Sync",
+          Accept: entry.url ? "application/vnd.github.raw+json" : "*/*",
+        };
+        if (token) dlHeaders.Authorization = `Bearer ${token}`;
+
+        const imgRes = await fetch(parsedTarget.toString(), {
+          headers: dlHeaders,
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!imgRes.ok) continue;
+
+        const buf = Buffer.from(await imgRes.arrayBuffer());
+        if (buf.length === 0) continue;
+
+        const pubFile = path.resolve(PUBLIC_ASSETS_DIR, rawName);
+        const ghFile = path.resolve(GHPAGES_ASSETS_DIR, rawName);
+        if (!pubFile.startsWith(PUBLIC_ASSETS_DIR + path.sep)) continue;
+        if (!ghFile.startsWith(GHPAGES_ASSETS_DIR + path.sep)) continue;
+
+        fs.writeFileSync(pubFile, buf);
+        fs.writeFileSync(ghFile, buf);
+        savedNames.push(rawName);
+      }
+
+      if (savedNames.length > 0) {
+        writeStaticManifest(savedNames);
+        return res.json({
+          ready: true,
+          source: "github_synced",
+          images: savedNames.map((f) => `/play-store-assets/${encodeURIComponent(f)}`),
+          filenames: savedNames,
+        });
+      }
+
+      return res.json({
+        ready: false,
+        source: "none",
+        images: [],
+        reason: "DOWNLOAD_FAILED",
+      });
+    } catch {
+      return res.json({
+        ready: false,
+        source: "none",
+        images: [],
+        reason: "SYNC_ERROR",
+      });
+    }
   });
 
   return router;

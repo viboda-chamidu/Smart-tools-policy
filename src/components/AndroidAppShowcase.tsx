@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { motion } from "motion/react";
+import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
-import { Clock, Download, Smartphone, Volume2, VolumeX } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Download, Smartphone, Volume2, VolumeX } from "lucide-react";
 import {
   CameraApertureIcon,
   FilesStorageIcon,
@@ -38,7 +38,96 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
   const [comingSoonNotice, setComingSoonNotice] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [videoAspect, setVideoAspect] = useState("768 / 576");
+  const [slides, setSlides] = useState<string[]>([]);
+  const [slideIndex, setSlideIndex] = useState(0);
+  const [slideDir, setSlideDir] = useState<1 | -1>(1);
+  const [slideAspect, setSlideAspect] = useState<string>("768 / 1376");
+  const [isPortraitSlide, setIsPortraitSlide] = useState(true);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const objectUrls: string[] = [];
+
+    async function loadAndCacheAllSlides() {
+      try {
+        const res = await fetch("/api/apk/play-store-assets");
+        if (!res.ok) return;
+        const data = (await res.json()) as { ready?: boolean; images?: string[] } | null;
+        if (!data?.ready || !Array.isArray(data.images) || data.images.length === 0) return;
+
+        const cache =
+          typeof window !== "undefined" && "caches" in window
+            ? await window.caches.open("smart-tools-play-assets-v1").catch(() => null)
+            : null;
+
+        const cachedUrls = await Promise.all(
+          data.images.map(async (imgUrl) => {
+            try {
+              let response: Response | undefined = cache
+                ? await cache.match(imgUrl)
+                : undefined;
+              if (!response || !response.ok) {
+                const netRes = await fetch(imgUrl, { cache: "force-cache" });
+                if (netRes.ok) {
+                  if (cache) {
+                    await cache.put(imgUrl, netRes.clone()).catch(() => {});
+                  }
+                  response = netRes;
+                }
+              }
+              if (response && response.ok) {
+                const blob = await response.blob();
+                const objUrl = URL.createObjectURL(blob);
+                objectUrls.push(objUrl);
+                const preImg = new Image();
+                preImg.src = objUrl;
+                await preImg.decode().catch(() => {});
+                return objUrl;
+              }
+            } catch {
+              // Fallback to direct URL if cache/blob fails
+            }
+            const fallbackImg = new Image();
+            fallbackImg.src = imgUrl;
+            await fallbackImg.decode().catch(() => {});
+            return imgUrl;
+          })
+        );
+
+        if (!cancelled && cachedUrls.length > 0) {
+          setSlides(cachedUrls);
+          setSlideIndex(0);
+        }
+      } catch {
+        // Ignore transient asset fetch errors
+      }
+    }
+
+    loadAndCacheAllSlides();
+
+    return () => {
+      cancelled = true;
+      objectUrls.forEach((u) => URL.revokeObjectURL(u));
+    };
+  }, []);
+
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const timer = window.setInterval(() => {
+      setSlideDir(1);
+      setSlideIndex((prev) => (prev + 1) % slides.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [slides.length]);
+
+  const handleSlideLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (naturalWidth > 0 && naturalHeight > 0) {
+      setSlideAspect(`${naturalWidth} / ${naturalHeight}`);
+      setIsPortraitSlide(naturalHeight >= naturalWidth);
+    }
+  };
 
   const toggleMute = () => {
     const nextMuted = !isMuted;
@@ -240,61 +329,158 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
               onPointerMove={handlePhonePointerMove}
               onPointerLeave={resetPhoneTilt}
             >
-              <div
-                className="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-200 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl"
-                style={{
-                  transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-                  transformStyle: "preserve-3d",
-                }}
-              >
-                {/* Landscape Front Camera / Speaker Pill on Left Bezel */}
+              {slides.length > 0 ? (
                 <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5"
+                  className={`relative flex w-full flex-col items-center rounded-[42px] border-[6px] border-white bg-white p-2.5 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-300 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl ${
+                    isPortraitSlide ? "max-w-[300px] pt-5" : "max-w-[480px] pl-4"
+                  }`}
+                  style={{
+                    transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                    transformStyle: "preserve-3d",
+                  }}
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
-                  <span className="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800" />
-                </div>
-
-                {/* Edge-to-Edge Mobile Display Matched to Native Video Resolution */}
-                <div
-                  className="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner"
-                  style={{ aspectRatio: videoAspect }}
-                >
-                  <video
-                    ref={videoRef}
-                    src={DEMO_VIDEO_URL}
-                    autoPlay
-                    loop
-                    muted={isMuted}
-                    playsInline
-                    preload="auto"
-                    onLoadedMetadata={handleVideoMetadata}
-                    className="h-full w-full object-contain"
-                  />
-
-                  {/* Interactive Mute / Unmute Button */}
-                  <button
-                    type="button"
-                    onClick={toggleMute}
-                    aria-label={isMuted ? "Unmute app preview video" : "Mute app preview video"}
-                    aria-pressed={!isMuted}
-                    className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:bg-slate-900/90 hover:scale-105 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                  {/* Top Phone Earpiece / Camera Pill for Portrait or Left Bezel for Landscape */}
+                  <div
+                    aria-hidden="true"
+                    className={
+                      isPortraitSlide
+                        ? "pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5"
+                        : "pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5"
+                    }
                   >
-                    {isMuted ? (
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                    <span
+                      className={
+                        isPortraitSlide
+                          ? "h-1 w-8 rounded-full bg-slate-200 dark:bg-slate-800"
+                          : "h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800"
+                      }
+                    />
+                  </div>
+
+                  {/* Resolution-Matched Mobile Display with Auto Slide-Off + Fade Loop */}
+                  <div
+                    className="relative w-full overflow-hidden rounded-[30px] bg-slate-950 shadow-inner"
+                    style={{ aspectRatio: slideAspect }}
+                  >
+                    <AnimatePresence initial={false} custom={slideDir}>
+                      <motion.img
+                        key={slides[slideIndex]}
+                        custom={slideDir}
+                        src={slides[slideIndex]}
+                        alt={`Smart Tools screen preview ${slideIndex + 1}`}
+                        onLoad={handleSlideLoad}
+                        initial={{ opacity: 0, x: slideDir > 0 ? "18%" : "-18%", scale: 1.01 }}
+                        animate={{ opacity: 1, x: "0%", scale: 1 }}
+                        exit={{ opacity: 0, x: slideDir > 0 ? "-22%" : "22%", scale: 0.98 }}
+                        transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                        className="absolute inset-0 h-full w-full object-cover will-change-transform"
+                      />
+                    </AnimatePresence>
+
+                    {slides.length > 1 && (
                       <>
-                        <VolumeX className="h-3.5 w-3.5 text-slate-300" />
-                        <span>Unmute</span>
-                      </>
-                    ) : (
-                      <>
-                        <Volume2 className="h-3.5 w-3.5 text-sky-400" />
-                        <span>Mute</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlideDir(-1);
+                            setSlideIndex((prev) => (prev - 1 + slides.length) % slides.length);
+                          }}
+                          aria-label="Previous screenshot"
+                          className="absolute left-2 top-1/2 -translate-y-1/2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-slate-950/60 text-white backdrop-blur-md transition-opacity hover:bg-slate-900/90 cursor-pointer"
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSlideDir(1);
+                            setSlideIndex((prev) => (prev + 1) % slides.length);
+                          }}
+                          aria-label="Next screenshot"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 z-10 inline-flex h-7 w-7 items-center justify-center rounded-full border border-white/20 bg-slate-950/60 text-white backdrop-blur-md transition-opacity hover:bg-slate-900/90 cursor-pointer"
+                        >
+                          <ChevronRight className="h-4 w-4" />
+                        </button>
+                        <div className="absolute inset-x-0 bottom-2.5 z-10 flex items-center justify-center gap-1.5">
+                          {slides.map((src, idx) => (
+                            <button
+                              key={src}
+                              type="button"
+                              onClick={() => {
+                                setSlideDir(idx >= slideIndex ? 1 : -1);
+                                setSlideIndex(idx);
+                              }}
+                              aria-label={`View screenshot ${idx + 1}`}
+                              className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                                idx === slideIndex
+                                  ? "w-5 bg-white shadow-xs"
+                                  : "w-1.5 bg-white/45 hover:bg-white/75"
+                              }`}
+                            />
+                          ))}
+                        </div>
                       </>
                     )}
-                  </button>
+                  </div>
                 </div>
-              </div>
+              ) : (
+                <div
+                  className="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-200 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl"
+                  style={{
+                    transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+                    transformStyle: "preserve-3d",
+                  }}
+                >
+                  {/* Landscape Front Camera / Speaker Pill on Left Bezel */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700" />
+                    <span className="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800" />
+                  </div>
+
+                  {/* Edge-to-Edge Mobile Display Matched to Native Video Resolution */}
+                  <div
+                    className="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner"
+                    style={{ aspectRatio: videoAspect }}
+                  >
+                    <video
+                      ref={videoRef}
+                      src={DEMO_VIDEO_URL}
+                      autoPlay
+                      loop
+                      muted={isMuted}
+                      playsInline
+                      preload="auto"
+                      onLoadedMetadata={handleVideoMetadata}
+                      className="h-full w-full object-contain"
+                    />
+
+                    {/* Interactive Mute / Unmute Button */}
+                    <button
+                      type="button"
+                      onClick={toggleMute}
+                      aria-label={isMuted ? "Unmute app preview video" : "Mute app preview video"}
+                      aria-pressed={!isMuted}
+                      className="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-all duration-150 hover:bg-slate-900/90 hover:scale-105 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-400"
+                    >
+                      {isMuted ? (
+                        <>
+                          <VolumeX className="h-3.5 w-3.5 text-slate-300" />
+                          <span>Unmute</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3.5 w-3.5 text-sky-400" />
+                          <span>Mute</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
             </motion.div>
           </div>
 

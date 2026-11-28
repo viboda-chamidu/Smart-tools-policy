@@ -163,6 +163,15 @@ async function startServer() {
   // Mount private GitHub APK release proxy
   app.use("/api/apk", createApkRouter());
 
+  // Serve cached Play Store screenshots with strong browser cache headers
+  app.use(
+    "/play-store-assets",
+    express.static(path.resolve(__dirname, "public", "play-store-assets"), {
+      maxAge: "7d",
+      immutable: true,
+    })
+  );
+
   // Integrated Web Browser — Python Web Search Endpoint (No external LLM API)
   app.post("/api/browser/search", async (req, res) => {
     try {
