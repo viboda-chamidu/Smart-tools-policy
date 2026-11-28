@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Terms of Use — Smart Tools (com.android.smarttools)</title>
+  <meta name="description" content="Terms of Use for Smart Tools (com.android.smarttools). Last updated: November 27, 2026." />
+  <meta property="og:title" content="Terms of Use — Smart Tools" />
+  <meta property="og:description" content="Terms of Use for Smart Tools (com.android.smarttools). Last updated: November 27, 2026." />
+  <meta property="og:type" content="website" />
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("smart-tools-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        } else {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.style.colorScheme = "light";
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ["Fredoka", "sans-serif"],
+            sans: ["Plus Jakarta Sans", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    :root {
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-muted: #f1f5f9;
+      --bg-glass: rgba(255, 255, 255, 0.56);
+      --bg-glass-subtle: rgba(255, 255, 255, 0.45);
+      --liquid-border: rgba(255, 255, 255, 0.72);
+      --liquid-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(255, 255, 255, 0.45);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --border-subtle: rgba(15, 23, 42, 0.09);
+    }
+    .dark {
+      --bg-canvas: #030712;
+      --bg-surface: #111827;
+      --bg-surface-muted: #1e293b;
+      --bg-glass: rgba(10, 15, 30, 0.54);
+      --bg-glass-subtle: rgba(15, 23, 42, 0.48);
+      --liquid-border: rgba(255, 255, 255, 0.16);
+      --liquid-shadow: 0 24px 58px -18px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+    }
+    html { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-display-vice { font-family: "Fredoka", sans-serif; }
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.12) 100%), var(--bg-glass);
+      border-color: var(--liquid-border);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      box-shadow: var(--liquid-shadow);
+    }
+    .liquid-glass-subtle {
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 60%), var(--bg-glass-subtle);
+      border-color: var(--liquid-border);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 28px -14px rgba(15, 23, 42, 0.18);
+    }
+    .dark .liquid-glass-subtle {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 34px -16px rgba(0, 0, 0, 0.55);
+    }
+    @keyframes apple-scale-tilt { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } }
+    .apple-scale-tilt { animation: apple-scale-tilt 4.6s ease-in-out infinite; transform-origin: 24px 14px; }
+    @media (prefers-reduced-motion: reduce) { .apple-scale-tilt { animation: none; } }
+  </style>
+</head>
+<body class="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200">
+  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full"></canvas>
+
+  <header class="sticky top-0 z-40 border-b border-[var(--border-subtle)] liquid-glass">
+    <div class="mx-auto flex max-w-[1000px] flex-wrap items-center justify-between gap-3 px-5 py-3.5 sm:px-6">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="./" class="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] transition-colors shrink-0">
+          &larr; Back to Smart Tools
+        </a>
+        <div class="min-w-0">
+          <p class="truncate text-sm font-bold tracking-[-0.015em]">Smart Tools Legal Center</p>
+          <p class="truncate text-[11px] font-medium text-[var(--text-muted)]">com.android.smarttools · Last updated: November 27, 2026</p>
+        </div>
+      </div>
+
+      <nav aria-label="Legal document switcher" class="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-1">
+        <a href="privacy-policy.html" class="rounded-lg px-3.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] whitespace-nowrap">Privacy Policy</a>
+        <a href="terms.html" class="rounded-lg bg-[var(--bg-surface)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-xs whitespace-nowrap">Terms of Use</a>
+      </nav>
+
+      <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark theme" class="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer">
+        <span id="themeLabel">Theme</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="relative z-10 mx-auto max-w-[960px] px-5 py-12 sm:px-6">
+    <section class="rounded-[28px] border liquid-glass p-7 sm:p-10 space-y-8">
+      <div class="flex flex-col gap-5 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-2">
+          <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#7C3AED] dark:text-[#C084FC]">Google Play Legal Terms</p>
+          <h1 class="font-display-vice text-4xl font-bold tracking-[-0.025em] sm:text-5xl">Terms of Use</h1>
+          <p class="text-sm text-[var(--text-secondary)]">
+            Smart Tools (<code class="rounded bg-[var(--bg-surface-muted)] px-1.5 py-0.5 font-mono text-xs">com.android.smarttools</code>) &bull; Last updated: November 27, 2026
+          </p>
+        </div>
+        <svg viewBox="0 0 48 48" fill="none" aria-hidden="true" class="h-16 w-16 shrink-0">
+          <defs>
+            <linearGradient id="legalGrad" x1="10" y1="8" x2="38" y2="40" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#8B5CF6" /><stop offset="100%" stop-color="#3B82F6" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(139,92,246,0.12)" />
+          <path d="M24 10.5V35.5M18 35.5H30" stroke="url(#legalGrad)" stroke-width="2.2" stroke-linecap="round" />
+          <g class="apple-scale-tilt">
+            <path d="M12.5 16.5L24 14L35.5 16.5" stroke="url(#legalGrad)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M12.5 16.5L9.5 25H15.5L12.5 16.5Z" stroke="#7C3AED" stroke-width="1.7" stroke-linejoin="round" fill="rgba(124,58,237,0.18)" />
+            <path d="M35.5 16.5L32.5 25H38.5L35.5 16.5Z" stroke="#3B82F6" stroke-width="1.7" stroke-linejoin="round" fill="rgba(59,130,246,0.18)" />
+          </g>
+        </svg>
+      </div>
+
+      <div class="space-y-5">
+        <article class="rounded-2xl border liquid-glass-subtle p-6 space-y-2">
+          <h2 class="font-display-vice text-xl font-bold">1. Acceptance of Terms</h2>
+          <p class="text-[14.5px] leading-[1.65] text-[var(--text-secondary)]">
+            By downloading or using Smart Tools, you agree to these Terms of Use and our
+            <a href="privacy-policy.html" class="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline">Privacy Policy</a>.
+          </p>
+        </article>
+
+        <article class="rounded-2xl border liquid-glass-subtle p-6 space-y-3">
+          <h2 class="font-display-vice text-xl font-bold">2. Permitted Use</h2>
+          <ul class="space-y-2.5 text-[14px] leading-[1.65] text-[var(--text-secondary)] list-disc pl-5">
+            <li>Smart Tools provides productivity, media, file management, sensor, and keyboard utilities for personal, lawful use.</li>
+            <li>When using tools such as Status Saver, Social Downloader, or Internet Archive Search, you are solely responsible for respecting copyrights and third-party terms of service.</li>
+            <li>Sensor utilities (Metal Detector, Hidden Camera Detector, Compass, Lux Meter, Sound Meter, Ruler) depend on your device hardware and are provided for informational convenience, not certified medical or safety measurement.</li>
+          </ul>
+        </article>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
+          <article class="rounded-2xl border liquid-glass-subtle p-6 space-y-2">
+            <h2 class="text-base font-bold">3. Advertising &amp; Availability</h2>
+            <p class="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+              The app is free to use and supported by Unity Ads. Online tools depend on third-party endpoints and may vary by network availability.
+            </p>
+          </article>
+
+          <article class="rounded-2xl border liquid-glass-subtle p-6 space-y-2">
+            <h2 class="text-base font-bold">4. Disclaimer</h2>
+            <p class="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+              Smart Tools is provided "as is" without warranties of any kind. Always keep backups of important files before deleting or moving items using file management or cleaner tools.
+            </p>
+          </article>
+
+          <article class="rounded-2xl border liquid-glass-subtle p-6 space-y-2">
+            <h2 class="text-base font-bold">5. Contact</h2>
+            <p class="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+              Questions? Email
+              <a href="mailto:deepikawikramaaracchi@gmail.com" class="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline break-all">deepikawikramaaracchi@gmail.com</a>.
+            </p>
+          </article>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-xs font-medium text-[var(--text-muted)]">
+        <span>Smart Tools (com.android.smarttools) · Last updated November 27, 2026</span>
+        <a href="./" class="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline">Return to Smart Tools</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const btn = document.getElementById("themeToggleBtn");
+      const label = document.getElementById("themeLabel");
+      const syncLabel = () => {
+        const dark = document.documentElement.classList.contains("dark");
+        if (label) label.textContent = dark ? "Light Mode" : "Dark Mode";
+      };
+      syncLabel();
+      btn?.addEventListener("click", () => {
+        const nextDark = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", nextDark);
+        document.documentElement.style.colorScheme = nextDark ? "dark" : "light";
+        localStorage.setItem("smart-tools-theme", nextDark ? "dark" : "light");
+        syncLabel();
+      });
+
+      const canvas = document.getElementById("auroraCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+      const orbs = [
+        { rx: 0.2, ry: 0.2, r: 480, h: 186, p: 0, s: 0.008 },
+        { rx: 0.8, ry: 0.25, r: 520, h: 295, p: 1.8, s: -0.009 },
+        { rx: 0.5, ry: 0.8, r: 540, h: 245, p: 3.4, s: 0.007 },
+        { rx: 0.15, ry: 0.75, r: 460, h: 38, p: 4.9, s: -0.01 },
+      ];
+      window.addEventListener("resize", () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+      const draw = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalCompositeOperation = isDark ? "screen" : "multiply";
+        for (const o of orbs) {
+          o.p += o.s;
+          const x = width * o.rx + Math.cos(o.p) * (width * 0.12);
+          const y = height * o.ry + Math.sin(o.p * 1.3) * (height * 0.11);
+          const g = ctx.createRadialGradient(x, y, 0, x, y, o.r);
+          g.addColorStop(0, isDark ? `hsla(${o.h},95%,62%,0.42)` : `hsla(${o.h},85%,72%,0.42)`);
+          g.addColorStop(0.5, isDark ? `hsla(${(o.h+24)%360},88%,50%,0.18)` : `hsla(${(o.h+24)%360},78%,78%,0.18)`);
+          g.addColorStop(1, "transparent");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      };
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) draw();
+    })();
+  </script>
+</body>
+</html>

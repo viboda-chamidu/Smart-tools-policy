@@ -145,8 +145,8 @@ export function CommandDeckModal({
       },
       {
         id: "privacy-policy",
-        label: "Privacy Policy (Play Store)",
-        description: "Android permissions, data handling & privacy disclosures",
+        label: "Privacy Policy (com.android.smarttools)",
+        description: "Local storage, keyboard zero-keylogging, permissions & Unity Ads",
         category: "Legal",
         icon: ShieldCheck,
         run: () => {
@@ -156,8 +156,8 @@ export function CommandDeckModal({
       },
       {
         id: "terms-of-service",
-        label: "Terms of Service (ToS)",
-        description: "As-Is basis, developer liability & user responsibility",
+        label: "Terms of Use (Smart Tools)",
+        description: "Acceptance of terms, permitted use, advertising & disclaimer",
         category: "Legal",
         icon: Scale,
         run: () => {

@@ -3,10 +3,14 @@ import { motion } from "motion/react";
 import {
   ArrowLeft,
   CheckCircle2,
+  ExternalLink,
   FileText,
+  Keyboard,
   Lock,
+  Mail,
   Scale,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import {
@@ -20,14 +24,15 @@ import {
 
 /**
  * ============================================================================
- * GOOGLE PLAY STORE LEGAL CONFIGURATION
+ * GOOGLE PLAY STORE LEGAL CONFIGURATION (com.android.smarttools)
  * ============================================================================
  */
 export const LEGAL_INFO = {
   appName: "Smart Tools",
+  packageId: "com.android.smarttools",
   developerName: "incgo",
-  effectiveDate: "November 1, 2026",
-  governingLaw: "Sri Lanka",
+  effectiveDate: "November 27, 2026",
+  contactEmail: "deepikawikramaaracchi@gmail.com",
 };
 
 const APPLE_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -37,7 +42,10 @@ export type LegalSection = "privacy" | "terms";
 type AnchorId =
   | "legal-overview"
   | "privacy-policy"
+  | "privacy-local"
+  | "privacy-keyboard"
   | "privacy-permissions"
+  | "privacy-online"
   | "privacy-clauses"
   | "terms-of-service"
   | "tos-provisions";
@@ -53,23 +61,84 @@ const SIDEBAR_ITEMS: SidebarNavItem[] = [
   { id: "legal-overview", label: "Overview", group: "overview" },
   { id: "privacy-policy", label: "Privacy Policy", group: "privacy" },
   {
+    id: "privacy-local",
+    label: "1. Local Storage",
+    group: "privacy",
+    indent: true,
+  },
+  {
+    id: "privacy-keyboard",
+    label: "2. Native Keyboard",
+    group: "privacy",
+    indent: true,
+  },
+  {
     id: "privacy-permissions",
-    label: "App Permissions",
+    label: "3. Android Permissions",
+    group: "privacy",
+    indent: true,
+  },
+  {
+    id: "privacy-online",
+    label: "4. Online & Third-Party",
     group: "privacy",
     indent: true,
   },
   {
     id: "privacy-clauses",
-    label: "Data & Disclosures",
+    label: "5–8. Data & Contact",
     group: "privacy",
     indent: true,
   },
-  { id: "terms-of-service", label: "Terms of Service", group: "terms" },
+  { id: "terms-of-service", label: "Terms of Use", group: "terms" },
   {
     id: "tos-provisions",
-    label: "Governing Provisions",
+    label: "1–5. App Terms",
     group: "terms",
     indent: true,
+  },
+];
+
+interface PermissionRow {
+  permission: string;
+  purpose: string;
+}
+
+const PERMISSION_ROWS: PermissionRow[] = [
+  {
+    permission: "CAMERA",
+    purpose:
+      "Used only when you open QR Generator/Scanner, Document Scanner, or OCR Text Scanner.",
+  },
+  {
+    permission: "RECORD_AUDIO",
+    purpose:
+      "Used only when you open Sound Meter or Audio utilities; audio is measured locally and never uploaded.",
+  },
+  {
+    permission: "READ_MEDIA_AUDIO (or legacy READ_EXTERNAL_STORAGE)",
+    purpose:
+      "Used only in Music Player / Audio Cutter to list and play audio files you choose on your device.",
+  },
+  {
+    permission:
+      "BLUETOOTH_SCAN, BLUETOOTH_CONNECT, BLUETOOTH_ADVERTISE, NEARBY_WIFI_DEVICES, ACCESS_WIFI_STATE, CHANGE_WIFI_STATE",
+    purpose:
+      "Used strictly for local peer-to-peer file transfers in Nearby Share (never used for background location tracking).",
+  },
+  {
+    permission: "MANAGE_EXTERNAL_STORAGE (Optional)",
+    purpose:
+      "Requested optionally only if you grant File Manager / Cleaner / Status Saver access to manage user files locally.",
+  },
+  {
+    permission: "POST_NOTIFICATIONS & RECEIVE_BOOT_COMPLETED",
+    purpose: "Used to deliver local Calendar reminder notifications you schedule.",
+  },
+  {
+    permission: "USE_BIOMETRIC & VIBRATE",
+    purpose:
+      "Used to unlock your local Photo & Video Vault and provide optional tactile keypad feedback.",
   },
 ];
 
@@ -108,14 +177,7 @@ export function LegalPage({
 
   // High-precision scroll spy for sticky frosted-glass sidebar + top tabs
   useEffect(() => {
-    const ids: AnchorId[] = [
-      "legal-overview",
-      "privacy-policy",
-      "privacy-permissions",
-      "privacy-clauses",
-      "terms-of-service",
-      "tos-provisions",
-    ];
+    const ids: AnchorId[] = SIDEBAR_ITEMS.map((item) => item.id);
     const elements = ids
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
@@ -130,11 +192,7 @@ export function LegalPage({
             setActiveAnchor(id);
             if (id === "terms-of-service" || id === "tos-provisions") {
               setActiveTab("terms");
-            } else if (
-              id === "privacy-policy" ||
-              id === "privacy-permissions" ||
-              id === "privacy-clauses"
-            ) {
+            } else if (id !== "legal-overview") {
               setActiveTab("privacy");
             }
           }
@@ -158,76 +216,6 @@ export function LegalPage({
     }
     document.getElementById(anchorId)?.scrollIntoView({ behavior: "smooth" });
   };
-
-  const permissions = [
-    {
-      id: "microphone",
-      title: "Microphone",
-      subtitle: "Audio Input & Recording",
-      icon: MicrophoneWaveIcon,
-      purpose:
-        "Used exclusively when you activate audio recording, voice input, or media capture features inside the app.",
-      handling:
-        "Audio streams are processed locally on your device in real time and are never recorded passively in the background.",
-    },
-    {
-      id: "camera",
-      title: "Camera",
-      subtitle: "Photos, Video & Scanning",
-      icon: CameraApertureIcon,
-      purpose:
-        "Required only when you capture photos, record video clips, or scan QR codes and barcodes using in-app tools.",
-      handling:
-        "Visual frames remain under your direct control; nothing is captured or uploaded without your explicit action.",
-    },
-    {
-      id: "storage",
-      title: "Files & Media Storage",
-      subtitle: "Reading, Saving & Exporting",
-      icon: FilesStorageIcon,
-      purpose:
-        "Allows you to select documents, images, audio, or video files for conversion, compression, and local export.",
-      handling:
-        "Access is scoped strictly to files and folders you pick via Android system file pickers and saved outputs.",
-    },
-    {
-      id: "sensors",
-      title: "Device Sensors",
-      subtitle: "Motion, Gyro & Orientation",
-      icon: SensorsGyroIcon,
-      purpose:
-        "Enables accelerometer, gyroscope, proximity, and orientation readings for measurement utilities and motion UI.",
-      handling:
-        "Sensor telemetry is evaluated instantaneously in volatile device memory and is never logged or transmitted.",
-    },
-  ];
-
-  const privacyClauses = [
-    {
-      title: "1. Data Collection & Usage",
-      body: `${LEGAL_INFO.appName} collects only the minimum operational information required to deliver app features you actively invoke (such as search queries you submit or user-selected files processed locally). We do not harvest contacts, background location, or hidden device identifiers.`,
-    },
-    {
-      title: "2. Third-Party Services",
-      body: "When distributed through Google Play, standard platform services such as Google Play Services or anonymized crash diagnostics may process basic app integrity and installation metrics according to Google's Privacy Policy. Optional web search or media lookup requests transmit only the URL or query you enter.",
-    },
-    {
-      title: "3. Data Security & Retention",
-      body: "We apply industry-standard encryption in transit (HTTPS/TLS) and strict scoped storage isolation on Android. Temporary server-side buffers used for media processing or web lookups are automatically purged immediately after delivery or short expiration windows.",
-    },
-    {
-      title: "4. Children's Privacy",
-      body: `${LEGAL_INFO.appName} is not directed to children under the age of 13 (or the applicable digital consent age in your jurisdiction). ${LEGAL_INFO.developerName} does not knowingly collect personal data from children. Any reported child data is promptly removed.`,
-    },
-    {
-      title: "5. Changes to This Policy",
-      body: "We may update this Privacy Policy periodically to reflect new utilities, Android platform updates, or legal requirements. Any revisions take effect upon posting with an updated Effective Date at the top of this page.",
-    },
-    {
-      title: "6. Developer & Jurisdiction",
-      body: `${LEGAL_INFO.appName} is developed and maintained by ${LEGAL_INFO.developerName} in ${LEGAL_INFO.governingLaw}. Privacy questions or support inquiries may be submitted via the official Google Play Store listing or in-app support channels provided by ${LEGAL_INFO.developerName}.`,
-    },
-  ];
 
   return (
     <div className="relative z-10 min-h-screen text-[var(--text-primary)]">
@@ -254,7 +242,7 @@ export function LegalPage({
                 {LEGAL_INFO.appName} Legal Center
               </p>
               <p className="truncate text-[11px] font-medium text-[var(--text-muted)]">
-                Effective {LEGAL_INFO.effectiveDate} · {LEGAL_INFO.developerName}
+                {LEGAL_INFO.packageId} · Effective {LEGAL_INFO.effectiveDate}
               </p>
             </div>
           </div>
@@ -284,7 +272,7 @@ export function LegalPage({
                   : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              Terms of Service
+              Terms of Use
             </button>
           </nav>
 
@@ -305,7 +293,7 @@ export function LegalPage({
             aria-label="On this page"
             className="lg:col-span-3 lg:sticky lg:top-24 space-y-4"
           >
-            <div className="rounded-[22px] border border-[var(--border-subtle)] glass-surface p-4 shadow-[var(--shadow-card)]">
+            <div className="rounded-[22px] border liquid-glass p-4">
               <div className="mb-3 flex items-center justify-between border-b border-[var(--border-subtle)] pb-3">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#0284C7] dark:text-[#38BDF8]">
@@ -350,12 +338,18 @@ export function LegalPage({
               </nav>
 
               {/* High-Contrast Document Metadata Footer inside Sidebar */}
-              <div className="mt-4 hidden lg:block space-y-1.5 border-t border-[var(--border-subtle)] pt-3.5 text-[11px] text-[var(--text-secondary)]">
+              <div className="mt-4 hidden lg:block space-y-2 border-t border-[var(--border-subtle)] pt-3.5 text-[11px] text-[var(--text-secondary)]">
                 <div className="flex justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">Publisher</span>
+                  <span className="text-[var(--text-muted)]">App Name</span>
                   <span className="font-semibold text-[var(--text-primary)]">
-                    {LEGAL_INFO.developerName}
+                    {LEGAL_INFO.appName}
                   </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-[var(--text-muted)]">Package ID</span>
+                  <code className="font-mono text-[10px] font-semibold text-[var(--text-primary)]">
+                    {LEGAL_INFO.packageId}
+                  </code>
                 </div>
                 <div className="flex justify-between gap-2">
                   <span className="text-[var(--text-muted)]">Effective</span>
@@ -363,11 +357,14 @@ export function LegalPage({
                     {LEGAL_INFO.effectiveDate}
                   </span>
                 </div>
-                <div className="flex justify-between gap-2">
-                  <span className="text-[var(--text-muted)]">Jurisdiction</span>
-                  <span className="font-semibold text-[var(--text-primary)]">
-                    {LEGAL_INFO.governingLaw}
-                  </span>
+                <div className="pt-1">
+                  <a
+                    href={`mailto:${LEGAL_INFO.contactEmail}`}
+                    className="inline-flex items-center gap-1.5 font-medium text-[#0284C7] dark:text-[#38BDF8] hover:underline break-all"
+                  >
+                    <Mail className="h-3 w-3 shrink-0" />
+                    {LEGAL_INFO.contactEmail}
+                  </a>
                 </div>
               </div>
             </div>
@@ -378,7 +375,7 @@ export function LegalPage({
             {/* Hero Overview Banner */}
             <section
               id="legal-overview"
-              className="scroll-mt-24 rounded-[28px] border border-[var(--border-subtle)] glass-surface p-7 shadow-[var(--shadow-card)] sm:p-10"
+              className="scroll-mt-24 rounded-[28px] border liquid-glass p-7 sm:p-10"
             >
               <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="max-w-2xl space-y-3">
@@ -388,7 +385,7 @@ export function LegalPage({
                     transition={{ duration: 0.42, ease: APPLE_EASE }}
                     className="text-xs font-bold uppercase tracking-[0.16em] text-[#0284C7] dark:text-[#38BDF8]"
                   >
-                    Google Play Compliance · Apple-Standard Clarity
+                    Google Play Compliance · {LEGAL_INFO.packageId}
                   </motion.p>
                   <motion.h1
                     initial={{ opacity: 0, y: 14 }}
@@ -396,7 +393,7 @@ export function LegalPage({
                     transition={{ duration: 0.48, delay: 0.06, ease: APPLE_EASE }}
                     className="font-display-vice text-4xl font-bold tracking-[-0.025em] leading-[1.06] text-[var(--text-primary)] sm:text-5xl text-balance"
                   >
-                    Privacy &amp; Terms for {LEGAL_INFO.appName}
+                    Privacy Policy &amp; Terms of Use
                   </motion.h1>
                   <motion.p
                     initial={{ opacity: 0, y: 12 }}
@@ -404,16 +401,13 @@ export function LegalPage({
                     transition={{ duration: 0.48, delay: 0.12, ease: APPLE_EASE }}
                     className="text-[15px] leading-[1.65] text-[var(--text-secondary)]"
                   >
-                    Transparent commitments on Android device permissions, local-first
-                    data handling, and terms governing your use of{" "}
-                    <strong className="font-semibold text-[var(--text-primary)]">
-                      {LEGAL_INFO.appName}
-                    </strong>{" "}
-                    by{" "}
-                    <strong className="font-semibold text-[var(--text-primary)]">
-                      {LEGAL_INFO.developerName}
-                    </strong>
-                    .
+                    <strong>App Name:</strong> {LEGAL_INFO.appName} &nbsp;|&nbsp;{" "}
+                    <strong>Package ID:</strong>{" "}
+                    <code className="rounded bg-[var(--bg-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
+                      {LEGAL_INFO.packageId}
+                    </code>{" "}
+                    &nbsp;|&nbsp; <strong>Effective Date:</strong>{" "}
+                    {LEGAL_INFO.effectiveDate}
                   </motion.p>
                 </div>
 
@@ -436,11 +430,11 @@ export function LegalPage({
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.52, delay: 0.18, ease: APPLE_EASE }}
-              className="scroll-mt-24 space-y-10 rounded-[28px] border border-[var(--border-subtle)] glass-surface p-7 shadow-[var(--shadow-card)] sm:p-10"
+              className="scroll-mt-24 space-y-10 rounded-[28px] border liquid-glass p-7 sm:p-10"
             >
               <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center">
                 <PrivacyShieldIcon className="h-14 w-14 shrink-0" />
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#0284C7] dark:text-[#38BDF8]">
                     Section 01 · Privacy Policy
                   </p>
@@ -448,122 +442,289 @@ export function LegalPage({
                     Privacy Policy
                   </h2>
                   <p className="text-sm font-medium text-[var(--text-secondary)]">
-                    Published by {LEGAL_INFO.developerName} · Effective{" "}
-                    {LEGAL_INFO.effectiveDate}
+                    App Name: {LEGAL_INFO.appName} · Package ID:{" "}
+                    <code className="font-mono text-xs">{LEGAL_INFO.packageId}</code> ·
+                    Effective Date: {LEGAL_INFO.effectiveDate}
                   </p>
                 </div>
               </div>
 
-              {/* Core Privacy Commitments Strip */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                {[
-                  {
-                    title: "Zero Data Selling",
-                    color: "text-emerald-600 dark:text-emerald-400",
-                    icon: CheckCircle2,
-                    body: `${LEGAL_INFO.developerName} never sells, rents, or trades your personal information, media, or sensor readings to advertisers or data brokers.`,
-                  },
-                  {
-                    title: "Local-First & Encrypted",
-                    color: "text-[#0284C7] dark:text-[#38BDF8]",
-                    icon: ShieldCheck,
-                    body: "Media tools run locally on your Android device whenever possible. Any optional web or cloud requests use TLS-encrypted HTTPS transport.",
-                  },
-                  {
-                    title: "Revocable Anytime",
-                    color: "text-[#7C3AED] dark:text-[#C084FC]",
-                    icon: Lock,
-                    body: `Every runtime permission is optional and user-initiated. Revoke access anytime in Android System Settings → Apps → ${LEGAL_INFO.appName}.`,
-                  },
-                ].map((item, idx) => {
-                  const BadgeIcon = item.icon;
-                  return (
-                    <motion.div
-                      key={item.title}
-                      initial={{ opacity: 0, y: 14 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.2 }}
-                      transition={{
-                        duration: 0.42,
-                        delay: idx * 0.06,
-                        ease: APPLE_EASE,
-                      }}
-                      whileHover={{ y: -3 }}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5 shadow-2xs transition-shadow hover:shadow-md"
-                    >
-                      <p
-                        className={`flex items-center gap-2 text-xs font-bold tracking-tight ${item.color}`}
-                      >
-                        <BadgeIcon className="h-4 w-4 shrink-0" />
-                        {item.title}
-                      </p>
-                      <p className="mt-2.5 text-[13px] leading-[1.6] text-[var(--text-secondary)]">
-                        {item.body}
-                      </p>
-                    </motion.div>
-                  );
-                })}
-              </div>
+              <p className="text-[15px] leading-[1.7] text-[var(--text-secondary)]">
+                This Privacy Policy explains how{" "}
+                <strong className="font-semibold text-[var(--text-primary)]">
+                  Smart Tools
+                </strong>{" "}
+                handles information on your Android device and when connecting to optional
+                online services. Smart Tools is designed around a local-first architecture:
+                nearly all utilities execute directly on your device without creating a user
+                account or uploading personal files.
+              </p>
 
-              {/* Android Permissions Bento Grid */}
-              <div id="privacy-permissions" className="scroll-mt-24 space-y-5">
-                <div className="space-y-1.5">
-                  <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
-                    Android App Permissions Explained
-                  </h3>
-                  <p className="text-[15px] leading-[1.6] text-[var(--text-secondary)]">
-                    {LEGAL_INFO.appName} requests explicit runtime permissions only when you
-                    launch the specific utility that relies on them:
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  {permissions.map((perm, idx) => {
-                    const Icon = perm.icon;
+              {/* 1. Information Stored Locally on Your Device */}
+              <div id="privacy-local" className="scroll-mt-24 space-y-4">
+                <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
+                  1. Information Stored Locally on Your Device
+                </h3>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  {[
+                    {
+                      title: "App Preferences & Themes",
+                      color: "text-[#0284C7] dark:text-[#38BDF8]",
+                      icon: Smartphone,
+                      body: "Selected app appearance (White Mode, Midnight Amber, Titanium Glass, Obsidian Liquid), keypad styles, haptic preferences, and display name are stored locally via Android DataStore/SharedPreferences and Room.",
+                    },
+                    {
+                      title: "User-Created Utility Content",
+                      color: "text-emerald-600 dark:text-emerald-400",
+                      icon: CheckCircle2,
+                      body: "Quick Notes, To-Do tasks, Calendar reminders, Favorites, tool history, and saved wallpapers remain strictly on your device and can be cleared inside the app or by uninstalling.",
+                    },
+                    {
+                      title: "Photo & Video Vault",
+                      color: "text-[#7C3AED] dark:text-[#C084FC]",
+                      icon: Lock,
+                      body: "Media imported into the Vault is stored privately in app-scoped storage and protected locally using Android Biometric authentication.",
+                    },
+                  ].map((item, idx) => {
+                    const BadgeIcon = item.icon;
                     return (
-                      <motion.article
-                        key={perm.id}
-                        initial={{ opacity: 0, y: 18, scale: 0.985 }}
-                        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                        viewport={{ once: true, amount: 0.15 }}
+                      <motion.div
+                        key={item.title}
+                        initial={{ opacity: 0, y: 14 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true, amount: 0.2 }}
                         transition={{
-                          duration: 0.44,
+                          duration: 0.42,
                           delay: idx * 0.06,
                           ease: APPLE_EASE,
                         }}
-                        whileHover={{ y: -4 }}
-                        className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 shadow-2xs transition-shadow hover:shadow-md"
+                        whileHover={{ y: -3 }}
+                        className="rounded-2xl border liquid-glass-subtle p-5"
                       >
-                        <div className="space-y-4">
-                          <Icon className="h-12 w-12" />
-                          <div>
-                            <h4 className="text-[17px] font-bold tracking-[-0.015em] text-[var(--text-primary)]">
-                              {perm.title}
-                            </h4>
-                            <p className="text-xs font-semibold text-[var(--text-muted)]">
-                              {perm.subtitle}
-                            </p>
-                          </div>
-                          <p className="text-[14px] leading-[1.62] text-[var(--text-secondary)]">
-                            {perm.purpose}
-                          </p>
-                        </div>
-                        <p className="mt-4 border-t border-[var(--border-subtle)] pt-3 text-xs leading-[1.55] text-[var(--text-muted)]">
-                          {perm.handling}
+                        <p
+                          className={`flex items-center gap-2 text-xs font-bold tracking-tight ${item.color}`}
+                        >
+                          <BadgeIcon className="h-4 w-4 shrink-0" />
+                          {item.title}
                         </p>
-                      </motion.article>
+                        <p className="mt-2.5 text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                          {item.body}
+                        </p>
+                      </motion.div>
                     );
                   })}
                 </div>
               </div>
 
-              {/* Standard Google Play Privacy Sections */}
+              {/* 2. Native Keyboard Privacy (Zero Keylogging) */}
+              <div id="privacy-keyboard" className="scroll-mt-24 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-[#0284C7] dark:text-[#38BDF8]">
+                    <Keyboard className="h-5 w-5" />
+                  </div>
+                  <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
+                    2. Native Keyboard Privacy (Zero Keylogging)
+                  </h3>
+                </div>
+
+                <div className="rounded-2xl border liquid-glass-subtle p-6 space-y-4">
+                  <p className="text-[14.5px] leading-[1.65] text-[var(--text-secondary)]">
+                    Smart Tools includes an optional system input method (
+                    <code className="rounded bg-[var(--bg-surface-muted)] px-1.5 py-0.5 font-mono text-xs text-[var(--text-primary)]">
+                      SmartToolsImeService
+                    </code>
+                    ) supporting English, Sinhala, and Singlish layouts.
+                  </p>
+                  <ul className="space-y-2.5 text-[14px] leading-[1.62] text-[var(--text-secondary)]">
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                      <span>
+                        All typing, transliteration, and word suggestions are processed{" "}
+                        <strong className="font-semibold text-[var(--text-primary)]">
+                          100% locally on your device
+                        </strong>
+                        .
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                      <span>
+                        Typed text, passwords, credit card fields, messages, and clipboard
+                        entries are{" "}
+                        <strong className="font-semibold text-[var(--text-primary)]">
+                          never recorded, logged, or transmitted
+                        </strong>{" "}
+                        to any server.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                      <span>
+                        If you browse the Keyboard Theme Store, only read-only public
+                        theme definitions and wallpaper assets are downloaded over HTTPS.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#0284C7] dark:bg-[#38BDF8]" />
+                      <span>
+                        Custom keyboard backgrounds are selected via the zero-permission
+                        Android Photo Picker.
+                      </span>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* 3. Android Permissions & Purpose */}
+              <div id="privacy-permissions" className="scroll-mt-24 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
+                      3. Android Permissions &amp; Purpose
+                    </h3>
+                    <p className="text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+                      Exact Android manifest permissions used by {LEGAL_INFO.appName} (
+                      <code className="font-mono text-xs">{LEGAL_INFO.packageId}</code>):
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <CameraApertureIcon className="h-10 w-10" />
+                    <MicrophoneWaveIcon className="h-10 w-10" />
+                    <FilesStorageIcon className="h-10 w-10" />
+                    <SensorsGyroIcon className="h-10 w-10" />
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-2xl border liquid-glass-subtle">
+                  <div className="overflow-x-auto">
+                    <table className="w-full border-collapse text-left text-sm">
+                      <thead>
+                        <tr className="border-b border-[var(--border-subtle)] bg-[var(--bg-surface-muted)]/60">
+                          <th className="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                            Permission
+                          </th>
+                          <th className="px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                            When Requested &amp; Purpose
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-subtle)]">
+                        {PERMISSION_ROWS.map((row) => (
+                          <tr
+                            key={row.permission}
+                            className="transition-colors hover:bg-[var(--bg-surface-muted)]/35"
+                          >
+                            <td className="px-5 py-4 align-top sm:w-[40%]">
+                              <code className="font-mono text-xs font-semibold leading-relaxed text-[#0284C7] dark:text-[#38BDF8] break-words">
+                                {row.permission}
+                              </code>
+                            </td>
+                            <td className="px-5 py-4 align-top text-[13.5px] leading-[1.6] text-[var(--text-secondary)]">
+                              {row.purpose}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. Optional Online Features & Third-Party Services */}
+              <div id="privacy-online" className="scroll-mt-24 space-y-4">
+                <div className="space-y-1">
+                  <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
+                    4. Optional Online Features &amp; Third-Party Services
+                  </h3>
+                  <p className="text-[14.5px] leading-[1.6] text-[var(--text-secondary)]">
+                    Certain tools require an active internet connection only when you
+                    explicitly use them:
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    className="rounded-2xl border liquid-glass-subtle p-5 space-y-2.5"
+                  >
+                    <h4 className="text-[15px] font-bold text-[var(--text-primary)]">
+                      Advertising (Unity Ads)
+                    </h4>
+                    <p className="text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                      Smart Tools displays banner, interstitial, and optional rewarded ads
+                      via Unity Technologies. Unity Ads may process device advertising ID,
+                      IP address, device model, and ad interaction events to serve and
+                      measure ads.
+                    </p>
+                    <a
+                      href="https://unity.com/legal/privacy-policy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                    >
+                      Unity Privacy Policy
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </motion.div>
+
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    className="rounded-2xl border liquid-glass-subtle p-5 space-y-2.5"
+                  >
+                    <h4 className="text-[15px] font-bold text-[var(--text-primary)]">
+                      Supabase Backend
+                    </h4>
+                    <p className="text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                      Used for public read-only app updates, keyboard theme catalog
+                      metadata, and user-initiated Smart Share P2P room signaling.
+                    </p>
+                    <a
+                      href="https://supabase.com/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                    >
+                      Supabase Privacy Policy
+                      <ExternalLink className="h-3 w-3" />
+                    </a>
+                  </motion.div>
+
+                  <motion.div
+                    whileHover={{ y: -3 }}
+                    className="rounded-2xl border liquid-glass-subtle p-5 space-y-2.5"
+                  >
+                    <h4 className="text-[15px] font-bold text-[var(--text-primary)]">
+                      Network Utilities &amp; Smart AI
+                    </h4>
+                    <p className="text-[13.5px] leading-[1.62] text-[var(--text-secondary)]">
+                      Smart AI prompts, Currency Converter rates, Speed Test, Internet
+                      Archive search, URL Shortener, Temp Mail, Wallpapers Gallery, and
+                      Social Downloader send requests only when triggered by your action.
+                    </p>
+                  </motion.div>
+                </div>
+              </div>
+
+              {/* 5–8. Standard Privacy Disclosures & Contact */}
               <div id="privacy-clauses" className="scroll-mt-24 space-y-5">
                 <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
-                  Data Handling &amp; Play Store Disclosures
+                  Data Sharing, Children&apos;s Privacy &amp; Contact
                 </h3>
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-                  {privacyClauses.map((clause, idx) => (
+                  {[
+                    {
+                      title: "5. Data Sharing, Retention & Deletion",
+                      body: "We do not sell personal data. Local app data is deleted immediately when you clear app storage or uninstall Smart Tools from Android Settings. For any third-party ad identifiers, you can reset or delete your Android Advertising ID anytime in Android Settings → Privacy → Ads.",
+                    },
+                    {
+                      title: "6. Children's Privacy",
+                      body: "Smart Tools is a general-audience productivity utility suite and does not knowingly collect personal information from children under 13.",
+                    },
+                    {
+                      title: "7. Changes to This Policy",
+                      body: "We may update this Privacy Policy as new tools or compliance updates are released. Any updates will be published on this page with an updated effective date.",
+                    },
+                  ].map((clause, idx) => (
                     <motion.div
                       key={clause.title}
                       initial={{ opacity: 0, y: 16 }}
@@ -575,7 +736,7 @@ export function LegalPage({
                         ease: APPLE_EASE,
                       }}
                       whileHover={{ y: -2 }}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-2.5 shadow-2xs transition-shadow hover:shadow-md"
+                      className="rounded-2xl border liquid-glass-subtle p-6 space-y-2.5"
                     >
                       <h4 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
                         {clause.title}
@@ -585,12 +746,38 @@ export function LegalPage({
                       </p>
                     </motion.div>
                   ))}
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.42, delay: 0.06, ease: APPLE_EASE }}
+                    whileHover={{ y: -2 }}
+                    className="rounded-2xl border liquid-glass-subtle p-6 space-y-2.5"
+                  >
+                    <h4 className="text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                      8. Contact Us
+                    </h4>
+                    <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+                      If you have questions about this Privacy Policy or data practices,
+                      contact the developer at:
+                    </p>
+                    <p className="text-[14px] font-semibold text-[var(--text-primary)]">
+                      Email:{" "}
+                      <a
+                        href={`mailto:${LEGAL_INFO.contactEmail}`}
+                        className="text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                      >
+                        {LEGAL_INFO.contactEmail}
+                      </a>
+                    </p>
+                  </motion.div>
                 </div>
               </div>
             </motion.section>
 
             {/* ================================================================
-                SECTION 2: TERMS OF SERVICE
+                SECTION 2: TERMS OF USE
                ================================================================ */}
             <motion.section
               id="terms-of-service"
@@ -598,123 +785,159 @@ export function LegalPage({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 0.1 }}
               transition={{ duration: 0.52, ease: APPLE_EASE }}
-              className="scroll-mt-24 space-y-10 rounded-[28px] border border-[var(--border-subtle)] glass-surface p-7 shadow-[var(--shadow-card)] sm:p-10"
+              className="scroll-mt-24 space-y-10 rounded-[28px] border liquid-glass p-7 sm:p-10"
             >
               <div className="flex flex-col gap-4 border-b border-[var(--border-subtle)] pb-6 sm:flex-row sm:items-center">
                 <LegalScaleIcon className="h-14 w-14 shrink-0" />
                 <div className="space-y-1">
                   <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7C3AED] dark:text-[#C084FC]">
-                    Section 02 · Terms of Service
+                    Section 02 · Terms of Use
                   </p>
                   <h2 className="font-display-vice text-3xl font-bold tracking-[-0.02em] leading-[1.12] text-[var(--text-primary)]">
-                    Terms of Service &amp; Limitation of Liability
+                    Terms of Use
                   </h2>
                   <p className="text-sm font-medium text-[var(--text-secondary)]">
-                    Agreement between you and {LEGAL_INFO.developerName} · Effective{" "}
-                    {LEGAL_INFO.effectiveDate}
+                    Smart Tools (<code className="font-mono text-xs">{LEGAL_INFO.packageId}</code>) ·
+                    Last updated: {LEGAL_INFO.effectiveDate}
                   </p>
                 </div>
               </div>
 
-              {/* Highlighted Core Legal Protection Clauses */}
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                {[
-                  {
-                    tag: "CLAUSE 01",
-                    tagColor: "text-[#0284C7] dark:text-[#38BDF8]",
-                    title: "“As-Is” & “As-Available” Basis",
-                    body: `${LEGAL_INFO.appName} is provided strictly on an “AS IS” and “AS AVAILABLE” basis without warranties of any kind, whether express, implied, or statutory, including without limitation implied warranties of merchantability, fitness for a particular purpose, accuracy, uninterrupted availability, or non-infringement.`,
-                  },
-                  {
-                    tag: "CLAUSE 02",
-                    tagColor: "text-[#DB2777] dark:text-[#F472B6]",
-                    title: "Zero Developer Liability",
-                    body: `To the maximum extent permitted by applicable law, ${LEGAL_INFO.developerName} assumes zero responsibility or liability for any direct, indirect, incidental, consequential, special, or punitive damages, including data loss, file corruption, device malfunctions, lost profits, or outcomes resulting from using or the inability to use ${LEGAL_INFO.appName}.`,
-                  },
-                  {
-                    tag: "CLAUSE 03",
-                    tagColor: "text-[#7C3AED] dark:text-[#C084FC]",
-                    title: "100% User Responsibility",
-                    body: `You are 100% solely responsible for how you use ${LEGAL_INFO.appName}, for all content, recordings, downloads, conversions, or files you create, access, or process with it, and for ensuring your usage complies with all applicable local, national, and international laws, copyright rules, and third-party terms.`,
-                  },
-                ].map((clause, idx) => (
+              <div id="tos-provisions" className="scroll-mt-24 space-y-5">
+                {/* 1. Acceptance of Terms */}
+                <motion.article
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.4, ease: APPLE_EASE }}
+                  className="rounded-2xl border liquid-glass-subtle p-6 space-y-2"
+                >
+                  <h3 className="font-display-vice text-xl font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+                    1. Acceptance of Terms
+                  </h3>
+                  <p className="text-[14.5px] leading-[1.65] text-[var(--text-secondary)]">
+                    By downloading or using Smart Tools, you agree to these Terms of Use
+                    and our{" "}
+                    <button
+                      type="button"
+                      onClick={() => jumpToAnchor("privacy-policy")}
+                      className="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline cursor-pointer"
+                    >
+                      Privacy Policy
+                    </button>
+                    .
+                  </p>
+                </motion.article>
+
+                {/* 2. Permitted Use */}
+                <motion.article
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.4, delay: 0.05, ease: APPLE_EASE }}
+                  className="rounded-2xl border liquid-glass-subtle p-6 space-y-3"
+                >
+                  <h3 className="font-display-vice text-xl font-bold tracking-[-0.015em] text-[var(--text-primary)]">
+                    2. Permitted Use
+                  </h3>
+                  <ul className="space-y-2.5 text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7C3AED] dark:bg-[#C084FC]" />
+                      <span>
+                        Smart Tools provides productivity, media, file management, sensor,
+                        and keyboard utilities for personal, lawful use.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7C3AED] dark:bg-[#C084FC]" />
+                      <span>
+                        When using tools such as Status Saver, Social Downloader, or
+                        Internet Archive Search, you are solely responsible for respecting
+                        copyrights and third-party terms of service.
+                      </span>
+                    </li>
+                    <li className="flex items-start gap-2.5">
+                      <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[#7C3AED] dark:bg-[#C084FC]" />
+                      <span>
+                        Sensor utilities (Metal Detector, Hidden Camera Detector, Compass,
+                        Lux Meter, Sound Meter, Ruler) depend on your device hardware and
+                        are provided for informational convenience, not certified medical
+                        or safety measurement.
+                      </span>
+                    </li>
+                  </ul>
+                </motion.article>
+
+                {/* 3, 4, 5 Grid */}
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                   <motion.article
-                    key={clause.tag}
-                    initial={{ opacity: 0, y: 18 }}
+                    initial={{ opacity: 0, y: 16 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.15 }}
-                    transition={{
-                      duration: 0.44,
-                      delay: idx * 0.07,
-                      ease: APPLE_EASE,
-                    }}
-                    whileHover={{ y: -3 }}
-                    className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-3 shadow-2xs transition-shadow hover:shadow-md"
+                    transition={{ duration: 0.42, ease: APPLE_EASE }}
+                    whileHover={{ y: -2 }}
+                    className="rounded-2xl border liquid-glass-subtle p-6 space-y-2.5"
                   >
-                    <p
-                      className={`font-mono text-[11px] font-bold tracking-wider ${clause.tagColor}`}
-                    >
-                      {clause.tag}
-                    </p>
-                    <h3 className="font-display-vice text-xl font-bold tracking-[-0.015em] text-[var(--text-primary)]">
-                      {clause.title}
-                    </h3>
+                    <h4 className="flex items-center gap-2 text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                      <ShieldCheck className="h-4 w-4 text-[#0284C7] dark:text-[#38BDF8]" />
+                      3. Advertising &amp; Availability
+                    </h4>
                     <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-                      {clause.body}
+                      The app is free to use and supported by Unity Ads. Online tools
+                      depend on third-party endpoints and may vary by network
+                      availability.
                     </p>
                   </motion.article>
-                ))}
-              </div>
 
-              {/* Additional Standard ToS Provisions */}
-              <div id="tos-provisions" className="scroll-mt-24 space-y-5">
-                <h3 className="font-display-vice text-2xl font-bold tracking-[-0.018em] text-[var(--text-primary)]">
-                  Governing Provisions
-                </h3>
-                <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-                  {[
-                    {
-                      title: "Intellectual Property",
-                      body: `All software architecture, UI designs, graphics, trademarks, and brand elements in ${LEGAL_INFO.appName} remain the exclusive property of ${LEGAL_INFO.developerName} or its licensors. You retain full ownership of any original files or content you process using the app.`,
-                    },
-                    {
-                      title: "Termination of Access",
-                      body: `${LEGAL_INFO.developerName} reserves the right to suspend, modify, or discontinue access to any feature or online service of ${LEGAL_INFO.appName} at any time without prior notice if these Terms are violated or for operational maintenance.`,
-                    },
-                    {
-                      title: "Governing Law",
-                      body: `These Terms of Service are governed by and construed in accordance with the laws of ${LEGAL_INFO.governingLaw}, without regard to conflict-of-law principles. Any disputes shall be resolved exclusively in the competent courts of ${LEGAL_INFO.governingLaw}.`,
-                    },
-                  ].map((item, idx) => (
-                    <motion.div
-                      key={item.title}
-                      initial={{ opacity: 0, y: 16 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true, amount: 0.15 }}
-                      transition={{
-                        duration: 0.42,
-                        delay: idx * 0.07,
-                        ease: APPLE_EASE,
-                      }}
-                      whileHover={{ y: -2 }}
-                      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 space-y-2.5 shadow-2xs transition-shadow hover:shadow-md"
-                    >
-                      <h4 className="flex items-center gap-2 text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
-                        <Scale className="h-4 w-4 text-[var(--text-muted)]" />
-                        {item.title}
-                      </h4>
-                      <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-                        {item.body}
-                      </p>
-                    </motion.div>
-                  ))}
+                  <motion.article
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.42, delay: 0.06, ease: APPLE_EASE }}
+                    whileHover={{ y: -2 }}
+                    className="rounded-2xl border liquid-glass-subtle p-6 space-y-2.5"
+                  >
+                    <h4 className="flex items-center gap-2 text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                      <Scale className="h-4 w-4 text-[#7C3AED] dark:text-[#C084FC]" />
+                      4. Disclaimer
+                    </h4>
+                    <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+                      Smart Tools is provided &ldquo;as is&rdquo; without warranties of
+                      any kind. Always keep backups of important files before deleting or
+                      moving items using file management or cleaner tools.
+                    </p>
+                  </motion.article>
+
+                  <motion.article
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.15 }}
+                    transition={{ duration: 0.42, delay: 0.12, ease: APPLE_EASE }}
+                    whileHover={{ y: -2 }}
+                    className="rounded-2xl border liquid-glass-subtle p-6 space-y-2.5"
+                  >
+                    <h4 className="flex items-center gap-2 text-[16px] font-bold tracking-[-0.01em] text-[var(--text-primary)]">
+                      <Mail className="h-4 w-4 text-[#DB2777] dark:text-[#F472B6]" />
+                      5. Contact
+                    </h4>
+                    <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
+                      Questions? Email{" "}
+                      <a
+                        href={`mailto:${LEGAL_INFO.contactEmail}`}
+                        className="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline break-all"
+                      >
+                        {LEGAL_INFO.contactEmail}
+                      </a>
+                      .
+                    </p>
+                  </motion.article>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-6 text-xs font-medium text-[var(--text-muted)]">
                 <span>
-                  By installing or using {LEGAL_INFO.appName}, you confirm that you have
-                  read and accepted both the Privacy Policy and Terms of Service.
+                  Smart Tools ({LEGAL_INFO.packageId}) · Effective{" "}
+                  {LEGAL_INFO.effectiveDate}
                 </span>
                 <button
                   type="button"

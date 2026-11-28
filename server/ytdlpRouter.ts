@@ -285,17 +285,27 @@ async function fetchYouTubeViaPipedMetadata(validUrl: string) {
   const videoStreams = piped.videoStreams ?? [];
   const audioStreams = piped.audioStreams ?? [];
   const primaryStream =
-    videoStreams.find((s) => !s.videoOnly && (s.format === "MPEG_4" || s.format === "MP4")) ??
+    videoStreams.find(
+      (s) =>
+        !s.videoOnly &&
+        s.quality !== "LBRY" &&
+        (s.format === "MPEG_4" || s.format === "MP4")
+    ) ??
+    videoStreams.find((s) => s.quality !== "LBRY") ??
     videoStreams[0] ??
     audioStreams[0];
 
-  const clenBytes =
-    primaryStream?.contentLength ?? extractClenFromStreamUrl(primaryStream?.url);
+  const validContentLen =
+    typeof primaryStream?.contentLength === "number" && primaryStream.contentLength > 0
+      ? primaryStream.contentLength
+      : null;
+  const clenBytes = validContentLen ?? extractClenFromStreamUrl(primaryStream?.url);
 
-  const formattedDate =
-    typeof piped.uploadDate === "string" && piped.uploadDate.length >= 10
-      ? piped.uploadDate.slice(0, 10)
-      : "YouTube";
+  const rawUploadDate =
+    typeof piped.uploadDate === "string" ? piped.uploadDate.trim() : "";
+  const formattedDate = /^\d{4}-\d{2}-\d{2}/.test(rawUploadDate)
+    ? rawUploadDate.slice(0, 10)
+    : rawUploadDate || "YouTube";
 
   return {
     id: videoId,
@@ -850,14 +860,26 @@ export function createYtDlpRouter(): express.Router {
         });
       });
 
-    const runYouTubePipedFallback = async (videoId: string): Promise<boolean> => {
+    const getStreamSizeBytes = (s?: PipedStreamItem | null): number | null => {
+      if (!s) return null;
+      if (typeof s.contentLength === "number" && s.contentLength > 0) {
+        return s.contentLength;
+      }
+      return extractClenFromStreamUrl(s.url);
+    };
+
+    const runYouTubePipedFallback = async (
+      videoId: string
+    ): Promise<{ ok: boolean; error?: string }> => {
       try {
         job.stage = "resolving";
         job.percent = Math.max(job.percent, 8);
         notifyJobListeners(job);
 
         const piped = await fetchPipedStreams(videoId, abortController.signal);
-        if (!piped) return false;
+        if (!piped) {
+          return { ok: false };
+        }
 
         const videoStreams = (piped.videoStreams ?? []).filter((s) => Boolean(s.url));
         const audioStreams = (piped.audioStreams ?? []).filter((s) => Boolean(s.url));
@@ -874,24 +896,66 @@ export function createYtDlpRouter(): express.Router {
           ? ["-metadata", `title=${piped.title || baseName}`, "-metadata", `artist=${creator}`]
           : [];
 
+        const downloadFirstAvailableStream = async (
+          candidates: PipedStreamItem[],
+          destPath: string,
+          progressFloor: number,
+          progressCeiling: number
+        ): Promise<PipedStreamItem> => {
+          let lastStreamErr: unknown = null;
+          for (const candidate of candidates) {
+            if (!candidate?.url) continue;
+            try {
+              await downloadStreamToFile(
+                candidate.url,
+                destPath,
+                progressFloor,
+                progressCeiling,
+                getStreamSizeBytes(candidate)
+              );
+              return candidate;
+            } catch (err) {
+              lastStreamErr = err;
+              try {
+                fs.rmSync(destPath, { force: true });
+              } catch {
+                // Ignore cleanup error
+              }
+              if ((job.stage as string) === "cancelled") throw err;
+            }
+          }
+          const rawMsg =
+            lastStreamErr instanceof Error ? lastStreamErr.message : "";
+          if (/403|401|500|502/.test(rawMsg)) {
+            throw new Error(
+              "YouTube requires session cookies for this stream. Add a Cookie header or upload cookies.txt in Cookies & Settings above."
+            );
+          }
+          throw (
+            lastStreamErr ??
+            new Error(
+              "YouTube requires session cookies for this stream. Add a Cookie header or upload cookies.txt in Cookies & Settings above."
+            )
+          );
+        };
+
         if (isAudio) {
           const sortedAudio = [...audioStreams].sort(
             (a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0)
           );
-          const sourceStream =
-            sortedAudio[0] ??
-            videoStreams.find((s) => !s.videoOnly) ??
-            videoStreams[0];
-          if (!sourceStream?.url) return false;
+          const nonLbryMuxed = videoStreams.filter(
+            (s) => !s.videoOnly && s.quality !== "LBRY"
+          );
+          const lbryOrOther = videoStreams.filter(
+            (s) => !s.videoOnly && s.quality === "LBRY"
+          );
+          const candidates = [...sortedAudio, ...nonLbryMuxed, ...lbryOrOther];
+          if (candidates.length === 0) {
+            return { ok: false, error: "No playable audio stream was available." };
+          }
 
           const tempMediaPath = path.join(jobDir, "_source_audio_input.bin");
-          await downloadStreamToFile(
-            sourceStream.url,
-            tempMediaPath,
-            10,
-            78,
-            sourceStream.contentLength ?? extractClenFromStreamUrl(sourceStream.url)
-          );
+          await downloadFirstAvailableStream(candidates, tempMediaPath, 10, 78);
 
           job.stage = "muxing";
           job.percent = 92;
@@ -913,6 +977,9 @@ export function createYtDlpRouter(): express.Router {
           const muxedStreams = videoStreams
             .filter((s) => !s.videoOnly)
             .sort((a, b) => {
+              const aNonLbry = a.quality !== "LBRY" ? 1 : 0;
+              const bNonLbry = b.quality !== "LBRY" ? 1 : 0;
+              if (bNonLbry !== aNonLbry) return bNonLbry - aNonLbry;
               const ah = parseQualityHeight(a.quality);
               const bh = parseQualityHeight(b.quality);
               const aMp4 = a.format === "MPEG_4" || a.format === "MP4" ? 1 : 0;
@@ -944,6 +1011,7 @@ export function createYtDlpRouter(): express.Router {
             muxedStreams.find((s) => parseQualityHeight(s.quality) <= targetMaxHeight) ??
             muxedStreams[0];
 
+          let adaptiveSucceeded = false;
           if (
             chosenAdaptive &&
             bestAudio &&
@@ -952,49 +1020,64 @@ export function createYtDlpRouter(): express.Router {
           ) {
             const rawVid = path.join(jobDir, "_raw_video.bin");
             const rawAud = path.join(jobDir, "_raw_audio.bin");
-            await downloadStreamToFile(
-              chosenAdaptive.url,
-              rawVid,
-              10,
-              68,
-              chosenAdaptive.contentLength ?? extractClenFromStreamUrl(chosenAdaptive.url)
-            );
-            await downloadStreamToFile(
-              bestAudio.url,
-              rawAud,
-              68,
-              90,
-              bestAudio.contentLength ?? extractClenFromStreamUrl(bestAudio.url)
-            );
+            try {
+              await downloadStreamToFile(
+                chosenAdaptive.url,
+                rawVid,
+                10,
+                68,
+                getStreamSizeBytes(chosenAdaptive)
+              );
+              await downloadStreamToFile(
+                bestAudio.url,
+                rawAud,
+                68,
+                90,
+                getStreamSizeBytes(bestAudio)
+              );
 
-            job.stage = "muxing";
-            job.percent = 94;
-            notifyJobListeners(job);
+              job.stage = "muxing";
+              job.percent = 94;
+              notifyJobListeners(job);
 
-            await runFfmpeg([
-              "-i",
-              rawVid,
-              "-i",
-              rawAud,
-              "-c:v",
-              "copy",
-              "-c:a",
-              "aac",
-              "-movflags",
-              "+faststart",
-              ...metaArgs,
-              finalPath,
-            ]);
-            fs.rmSync(rawVid, { force: true });
-            fs.rmSync(rawAud, { force: true });
-          } else if (chosenMuxed?.url) {
+              await runFfmpeg([
+                "-i",
+                rawVid,
+                "-i",
+                rawAud,
+                "-c:v",
+                "copy",
+                "-c:a",
+                "aac",
+                "-movflags",
+                "+faststart",
+                ...metaArgs,
+                finalPath,
+              ]);
+              adaptiveSucceeded = true;
+            } catch (adaptiveErr) {
+              if ((job.stage as string) === "cancelled") throw adaptiveErr;
+            } finally {
+              fs.rmSync(rawVid, { force: true });
+              fs.rmSync(rawAud, { force: true });
+            }
+          }
+
+          if (!adaptiveSucceeded) {
+            const orderedMuxed = [
+              ...muxedStreams.filter((s) => parseQualityHeight(s.quality) <= targetMaxHeight),
+              ...muxedStreams.filter((s) => parseQualityHeight(s.quality) > targetMaxHeight),
+            ];
+            if (orderedMuxed.length === 0) {
+              return { ok: false, error: "No playable video stream was available." };
+            }
+
             const rawMuxed = path.join(jobDir, "_raw_muxed.bin");
-            await downloadStreamToFile(
-              chosenMuxed.url,
+            const downloadedMuxed = await downloadFirstAvailableStream(
+              orderedMuxed,
               rawMuxed,
               10,
-              92,
-              chosenMuxed.contentLength ?? extractClenFromStreamUrl(chosenMuxed.url)
+              92
             );
 
             job.stage = "muxing";
@@ -1002,7 +1085,7 @@ export function createYtDlpRouter(): express.Router {
             notifyJobListeners(job);
 
             const isMp4Source =
-              chosenMuxed.format === "MPEG_4" || chosenMuxed.format === "MP4";
+              downloadedMuxed.format === "MPEG_4" || downloadedMuxed.format === "MP4";
             if (isMp4Source) {
               await runFfmpeg([
                 "-i",
@@ -1031,14 +1114,16 @@ export function createYtDlpRouter(): express.Router {
               ]);
             }
             fs.rmSync(rawMuxed, { force: true });
-          } else {
-            return false;
           }
         }
 
-        if (!fs.existsSync(finalPath)) return false;
+        if (!fs.existsSync(finalPath)) {
+          return { ok: false, error: "Muxing produced no output file." };
+        }
         const stat = fs.statSync(finalPath);
-        if (stat.size <= 0) return false;
+        if (stat.size <= 0) {
+          return { ok: false, error: "Output file was empty." };
+        }
 
         const sizeMb = Number((stat.size / (1024 * 1024)).toFixed(1));
         job.filePath = finalPath;
@@ -1049,11 +1134,15 @@ export function createYtDlpRouter(): express.Router {
         job.etaSeconds = 0;
         job.stage = "complete";
         notifyJobListeners(job);
-        return true;
+        return { ok: true };
       } catch (fallbackErr: unknown) {
-        if (job.stage === "cancelled") return true;
-        console.error("[/api/ytdlp/download] Piped fallback error:", fallbackErr);
-        return false;
+        if ((job.stage as string) === "cancelled") return { ok: true };
+        const msg =
+          fallbackErr instanceof Error
+            ? fallbackErr.message
+            : "Stream relay transfer failed.";
+        console.error("[/api/ytdlp/download] Piped fallback error:", msg);
+        return { ok: false, error: msg };
       }
     };
 
@@ -1100,14 +1189,16 @@ export function createYtDlpRouter(): express.Router {
         if (isJobCancelled()) return;
 
         const ytId = extractYouTubeId(validUrl);
+        let fallbackError: string | undefined;
         if (isYouTubeBotBlockError(err.message) && ytId && !fallbackTriggered) {
           fallbackTriggered = true;
-          const ok = await runYouTubePipedFallback(ytId);
-          if (ok || isJobCancelled()) return;
+          const result = await runYouTubePipedFallback(ytId);
+          if (result.ok || isJobCancelled()) return;
+          fallbackError = result.error;
         }
 
         job.stage = "error";
-        job.error = sanitizeMediaError(err.message);
+        job.error = fallbackError || sanitizeMediaError(err.message);
         notifyJobListeners(job);
       });
 
@@ -1137,16 +1228,20 @@ export function createYtDlpRouter(): express.Router {
         }
 
         const ytId = extractYouTubeId(validUrl);
+        let fallbackError: string | undefined;
         if (ytId && !fallbackTriggered) {
           fallbackTriggered = true;
-          const ok = await runYouTubePipedFallback(ytId);
-          if (ok || isJobCancelled()) return;
+          const result = await runYouTubePipedFallback(ytId);
+          if (result.ok || isJobCancelled()) return;
+          fallbackError = result.error;
         }
 
         job.stage = "error";
-        job.error = ytDlpErrorMsg
-          ? sanitizeMediaError(ytDlpErrorMsg)
-          : "Transfer completed without a playable output file.";
+        job.error =
+          fallbackError ||
+          (ytDlpErrorMsg
+            ? sanitizeMediaError(ytDlpErrorMsg)
+            : "Transfer completed without a playable output file.");
         notifyJobListeners(job);
       });
 

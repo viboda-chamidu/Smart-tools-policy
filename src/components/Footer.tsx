@@ -64,7 +64,7 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-          className="vice-gradient-border rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 sm:p-10"
+          className="vice-gradient-border liquid-glass rounded-3xl border p-6 sm:p-10"
         >
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl space-y-2">
@@ -96,10 +96,10 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
                     key={plat.id}
                     type="button"
                     onClick={() => setSelectedPlatform(plat.id)}
-                    className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 cursor-pointer ${
+                    className={`liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 cursor-pointer ${
                       active
-                        ? "border-[#FF2A85] bg-[var(--bg-surface)] shadow-sm"
-                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] hover:border-[var(--border-strong)]"
+                        ? "border-[#FF2A85] shadow-sm"
+                        : ""
                     }`}
                   >
                     <div className="flex items-center justify-between gap-3">
@@ -143,7 +143,7 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
               {RELEASE_NOTES.map((rel) => (
                 <div
                   key={rel.version}
-                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-5"
+                  className="liquid-glass-subtle rounded-2xl border p-5"
                 >
                   <div className="flex items-center justify-between text-xs">
                     <span className="font-bold text-[var(--text-primary)]">
@@ -192,7 +192,7 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
               }}
               className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline"
             >
-              Terms of Service
+              Terms of Use
             </a>
           </div>
 

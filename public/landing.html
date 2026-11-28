@@ -1,502 +1,1116 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en" class="scroll-smooth">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>[YOUR APP NAME] — Android App Landing Page</title>
-  <meta name="description" content="[YOUR APP NAME] for Android — Coming Soon on Google Play." />
+  <title>Smart Tools — Android Utilities &amp; Web Suite</title>
+  <meta name="description" content="Smart Tools (com.android.smarttools) — local-first Android utilities, QR studio, image compressor, unit converter, and privacy-focused productivity tools." />
+  <meta property="og:title" content="Smart Tools — Android Utilities &amp; Web Suite" />
+  <meta property="og:description" content="Local-first Android utilities, QR studio, image compressor, unit converter, and privacy-focused productivity tools." />
+  <meta property="og:type" content="website" />
 
-  <!-- Tailwind CSS CDN -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("smart-tools-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (!saved && prefersDark)) {
+          document.documentElement.classList.add("dark");
+          document.documentElement.style.colorScheme = "dark";
+        } else {
+          document.documentElement.classList.remove("dark");
+          document.documentElement.style.colorScheme = "light";
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
-      darkMode: 'class',
+      darkMode: "class",
       theme: {
         extend: {
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', 'SF Pro Display', 'Inter', 'Segoe UI', 'sans-serif'],
+            display: ["Fredoka", "sans-serif"],
+            sans: ["Plus Jakarta Sans", "-apple-system", "BlinkMacSystemFont", "sans-serif"],
+            mono: ["JetBrains Mono", "monospace"],
           },
         },
       },
     };
   </script>
-
-  <!-- Lightweight QR Code Generator (QRious CDN with local SVG fallback) -->
   <script src="https://cdn.jsdelivr.net/npm/qrious@4.0.2/dist/qrious.min.js"></script>
 
   <style>
     :root {
-      color-scheme: light dark;
+      --bg-canvas: #f8fafc;
+      --bg-surface: #ffffff;
+      --bg-surface-muted: #f1f5f9;
+      --bg-surface-elevated: #fafafa;
+      --bg-glass: rgba(255, 255, 255, 0.54);
+      --bg-glass-subtle: rgba(255, 255, 255, 0.44);
+      --liquid-border: rgba(255, 255, 255, 0.72);
+      --liquid-highlight: rgba(255, 255, 255, 0.92);
+      --liquid-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.92), inset 0 -1px 1px rgba(255, 255, 255, 0.45);
+      --liquid-shadow-hover: 0 28px 64px -18px rgba(15, 23, 42, 0.2), inset 0 1.5px 1px rgba(255, 255, 255, 0.98), inset 0 -1px 1px rgba(255, 255, 255, 0.55);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --gradient-border-opacity: 0.42;
+      --vice-text-gradient: linear-gradient(120deg, #0284c7 0%, #7c3aed 35%, #ff2a85 70%, #ff9e00 100%);
     }
-
-    /* Apple-inspired Frosted Glass */
-    .glass-card {
-      background: rgba(255, 255, 255, 0.72);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(15, 23, 42, 0.08);
+    .dark {
+      --bg-canvas: #030712;
+      --bg-surface: #111827;
+      --bg-surface-muted: #1e293b;
+      --bg-surface-elevated: #0f172a;
+      --bg-glass: rgba(10, 15, 30, 0.52);
+      --bg-glass-subtle: rgba(15, 23, 42, 0.46);
+      --liquid-border: rgba(255, 255, 255, 0.16);
+      --liquid-highlight: rgba(255, 255, 255, 0.24);
+      --liquid-shadow: 0 24px 58px -18px rgba(0, 0, 0, 0.65), inset 0 1px 1px rgba(255, 255, 255, 0.22), inset 0 -1px 1px rgba(255, 255, 255, 0.05);
+      --liquid-shadow-hover: 0 30px 72px -16px rgba(0, 0, 0, 0.78), inset 0 1px 1.5px rgba(255, 255, 255, 0.34), inset 0 -1px 1px rgba(255, 255, 255, 0.09);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border-subtle: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --gradient-border-opacity: 0.58;
+      --vice-text-gradient: linear-gradient(120deg, #38bdf8 0%, #c084fc 35%, #ff4d9d 70%, #ffb703 100%);
     }
+    html { font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif; }
+    h1, h2, h3, .font-display-vice { font-family: "Fredoka", sans-serif; }
 
-    .dark .glass-card {
-      background: rgba(15, 23, 42, 0.68);
-      border: 1px solid rgba(148, 163, 184, 0.16);
+    .vice-gradient-text {
+      background: var(--vice-text-gradient);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
+    @keyframes vice-shimmer {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .vice-gradient-btn {
+      background: linear-gradient(110deg, #00b4d8 0%, #7c3aed 35%, #ff2a85 70%, #ff9e00 100%);
+      background-size: 220% 220%;
+      animation: vice-shimmer 6s ease infinite;
+    }
+    .vice-gradient-border { position: relative; }
+    .vice-gradient-border::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: linear-gradient(135deg, rgba(0, 229, 255, 0.6), rgba(255, 42, 133, 0.6), rgba(255, 158, 0, 0.6));
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      opacity: var(--gradient-border-opacity);
+      transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .vice-gradient-border:hover::before { opacity: 1; }
 
-    /* Scroll Fade-Up Animation */
-    .reveal-on-scroll {
+    .liquid-glass {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.12) 100%), var(--bg-glass);
+      border-color: var(--liquid-border);
+      backdrop-filter: blur(26px) saturate(190%);
+      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      box-shadow: var(--liquid-shadow);
+      transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .liquid-glass:hover {
+      box-shadow: var(--liquid-shadow-hover);
+      border-color: var(--liquid-highlight);
+    }
+    .liquid-glass-subtle {
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 60%), var(--bg-glass-subtle);
+      border-color: var(--liquid-border);
+      backdrop-filter: blur(18px) saturate(175%);
+      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 28px -14px rgba(15, 23, 42, 0.18);
+      transition: box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .dark .liquid-glass-subtle {
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 14px 34px -16px rgba(0, 0, 0, 0.55);
+    }
+    .liquid-glass-subtle:hover { border-color: var(--liquid-highlight); }
+
+    .reveal {
       opacity: 0;
-      transform: translateY(20px);
-      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(18px);
+      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .reveal-on-scroll.is-visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .reveal.is-visible { opacity: 1; transform: translateY(0); }
 
-    /* Custom Apple-Style Animated SVG Keyframes */
-    @keyframes waveBar {
-      0%, 100% { transform: scaleY(0.45); }
-      50% { transform: scaleY(1); }
-    }
-    @keyframes aperturePulse {
-      0%, 100% { transform: scale(1) rotate(0deg); }
-      50% { transform: scale(0.88) rotate(18deg); }
-    }
-    @keyframes docFloat {
-      0%, 100% { transform: translateY(0px); }
-      50% { transform: translateY(-3px); }
-    }
-    @keyframes gyroSpin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
-    }
-    @keyframes shieldPulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.05); opacity: 0.9; }
-    }
-
-    .anim-wave-1 { animation: waveBar 1.15s ease-in-out infinite; transform-origin: center; }
-    .anim-wave-2 { animation: waveBar 1.15s ease-in-out 0.2s infinite; transform-origin: center; }
-    .anim-wave-3 { animation: waveBar 1.15s ease-in-out 0.4s infinite; transform-origin: center; }
-    .anim-aperture { animation: aperturePulse 3.6s ease-in-out infinite; transform-origin: center; }
-    .anim-doc { animation: docFloat 3.2s ease-in-out infinite; }
-    .anim-gyro { animation: gyroSpin 9s linear infinite; transform-origin: center; }
-    .anim-gyro-rev { animation: gyroSpin 12s linear infinite reverse; transform-origin: center; }
-    .anim-shield { animation: shieldPulse 3.2s ease-in-out infinite; transform-origin: center; }
+    @keyframes apple-wave-bar { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
+    @keyframes apple-aperture-ring { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(0.88) rotate(18deg); } }
+    @keyframes apple-doc-float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
+    @keyframes apple-gyro-orbit { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    @keyframes apple-gyro-counter { 0% { transform: rotate(360deg); } 100% { transform: rotate(0deg); } }
+    @keyframes apple-shield-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+    .apple-wave-1 { animation: apple-wave-bar 1.15s ease-in-out infinite; transform-origin: center; }
+    .apple-wave-2 { animation: apple-wave-bar 1.15s ease-in-out 0.2s infinite; transform-origin: center; }
+    .apple-wave-3 { animation: apple-wave-bar 1.15s ease-in-out 0.4s infinite; transform-origin: center; }
+    .apple-aperture-ring { animation: apple-aperture-ring 3.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; transform-origin: center; }
+    .apple-doc-float { animation: apple-doc-float 3.2s ease-in-out infinite; }
+    .apple-gyro-orbit { animation: apple-gyro-orbit 9s linear infinite; transform-origin: center; }
+    .apple-gyro-counter { animation: apple-gyro-counter 12s linear infinite; transform-origin: center; }
+    .apple-shield-pulse { animation: apple-shield-pulse 3.4s ease-in-out infinite; transform-origin: center; }
 
     @media (prefers-reduced-motion: reduce) {
-      .anim-wave-1, .anim-wave-2, .anim-wave-3, .anim-aperture,
-      .anim-doc, .anim-gyro, .anim-gyro-rev, .anim-shield {
-        animation: none !important;
-      }
-      .reveal-on-scroll {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-      }
+      .vice-gradient-btn, .apple-wave-1, .apple-wave-2, .apple-wave-3,
+      .apple-aperture-ring, .apple-doc-float, .apple-gyro-orbit,
+      .apple-gyro-counter, .apple-shield-pulse { animation: none !important; }
+      .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
     }
   </style>
 </head>
-<body class="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-sky-500/20 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-300">
+<body class="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200 selection:bg-[#FF2A85]/20 selection:text-[#FF2A85]">
+  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full"></canvas>
 
-  <!-- Subtle Glowing Blue/Cyan Ambient Background -->
-  <div aria-hidden="true" class="pointer-events-none fixed inset-0 z-0 overflow-hidden">
-    <div class="absolute -top-40 left-1/4 h-[520px] w-[620px] rounded-full bg-sky-400/20 blur-[90px] dark:bg-sky-500/15"></div>
-    <div class="absolute top-1/3 right-[-10%] h-[460px] w-[540px] rounded-full bg-cyan-300/20 blur-[85px] dark:bg-cyan-500/12"></div>
-    <div class="absolute -bottom-32 left-[-8%] h-[420px] w-[520px] rounded-full bg-blue-500/15 blur-[90px] dark:bg-indigo-500/15"></div>
-  </div>
-
-  <!-- Sticky Top Navigation Bar -->
-  <header class="sticky top-0 z-40 glass-card border-b border-slate-900/10 dark:border-slate-800/80">
-    <div class="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
-      <a href="#top" class="flex items-center gap-2.5 text-base font-bold tracking-tight">
-        <span class="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 text-xs font-extrabold text-white shadow-sm">
-          ST
-        </span>
-        <span data-placeholder="appName">[YOUR APP NAME]</span>
+  <!-- 3-Zone Top Navigation Bar -->
+  <header class="sticky top-0 z-40 w-full liquid-glass border-b border-[var(--border-subtle)]">
+    <div class="mx-auto flex max-w-[1200px] items-center justify-between gap-8 px-6 py-3.5">
+      <a href="#top" class="font-display-vice text-2xl font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap shrink-0">
+        Smart Tools
       </a>
 
-      <nav class="hidden sm:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300">
-        <a href="#features" class="hover:text-slate-950 dark:hover:text-white transition-colors">Features</a>
-        <a href="#download" class="hover:text-slate-950 dark:hover:text-white transition-colors">Download</a>
-        <a href="privacy.html" class="hover:text-slate-950 dark:hover:text-white transition-colors">Privacy</a>
-        <a href="tos.html" class="hover:text-slate-950 dark:hover:text-white transition-colors">Terms</a>
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--text-secondary)]">
+        <a href="#android-app" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Android App</a>
+        <a href="#tools" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Utilities</a>
+        <a href="privacy-policy.html" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Privacy</a>
+        <a href="terms.html" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Terms</a>
       </nav>
 
-      <div class="flex items-center gap-3">
-        <button
-          id="themeToggleBtn"
-          type="button"
-          aria-label="Toggle dark and light theme"
-          class="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-900/10 bg-white/80 text-slate-700 hover:bg-white dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer transition-colors"
-        >
-          <span id="themeIconSun" class="hidden text-amber-400">☀</span>
-          <span id="themeIconMoon" class="text-slate-700 dark:text-slate-200">☾</span>
-        </button>
-
-        <a
-          href="#download"
-          class="rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-200 transition-colors"
-        >
-          App Coming Soon
+      <div class="flex items-center gap-3 shrink-0">
+        <a href="#android-app" class="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0">
+          Download App
         </a>
+        <button id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu" class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] cursor-pointer">
+          <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+        </button>
       </div>
     </div>
+    <nav id="mobileMenu" aria-label="Mobile navigation" class="hidden md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4 flex-col gap-3">
+      <a href="#android-app" class="py-2 text-base font-medium text-[var(--text-secondary)]">Android App</a>
+      <a href="#tools" class="py-2 text-base font-medium text-[var(--text-secondary)]">Utilities</a>
+      <a href="privacy-policy.html" class="py-2 text-base font-medium text-[var(--text-secondary)]">Privacy Policy</a>
+      <a href="terms.html" class="py-2 text-base font-medium text-[var(--text-secondary)]">Terms of Use</a>
+    </nav>
   </header>
 
-  <main id="top" class="relative z-10 pb-24 md:pb-10">
-    <!-- 1. Hero Section & Direct Download -->
-    <section id="download" class="mx-auto max-w-6xl px-5 pt-14 pb-20 sm:px-8 lg:pt-20">
-      <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-        <!-- Left Hero Copy + Google Play + Desktop QR -->
-        <div class="lg:col-span-6 space-y-6">
-          <div class="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-sky-700 dark:text-sky-300">
-            <span class="h-2 w-2 rounded-full bg-sky-500 animate-pulse"></span>
-            <span>Android Release · App Coming Soon</span>
-          </div>
-
-          <h1 class="text-4xl font-extrabold tracking-tight sm:text-6xl leading-[1.05]">
-            <span data-placeholder="appName">[YOUR APP NAME]</span>
-            <span class="block bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
-              Utility, refined. Coming soon.
-            </span>
-          </h1>
-
-          <p class="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300 sm:text-lg">
-            [APP_TAGLINE: Smart voice capture, camera scanning, instant file tools, and precision motion sensors—engineered for effortless speed on Android.]
-          </p>
-
-          <!-- Download Button + Desktop Frosted QR Card -->
-          <div class="flex flex-wrap items-center gap-5 pt-2">
-            <div>
-              <a
-                id="playStoreLink"
-                href="[PLAY_STORE_URL]"
-                data-coming-soon="true"
-                class="inline-flex items-center gap-3.5 rounded-2xl bg-slate-950 px-6 py-3.5 text-white shadow-lg shadow-sky-500/10 transition-transform duration-150 hover:-translate-y-0.5 dark:bg-white dark:text-slate-950"
-              >
-                <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0" aria-hidden="true">
-                  <path fill="#34A853" d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"/>
-                  <path fill="#FBBC04" d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z"/>
-                  <path fill="#EA4335" d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z"/>
-                  <path fill="#4285F4" d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z"/>
-                </svg>
-                <span>
-                  <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-75">App Coming Soon</span>
-                  <span class="block text-sm font-bold leading-tight">Get it on Google Play</span>
-                </span>
-              </a>
-              <p id="comingSoonToast" class="hidden mt-2 text-xs font-semibold text-sky-600 dark:text-sky-400">
-                App Coming Soon — Google Play release link will open once published.
-              </p>
-            </div>
-
-            <!-- Desktop-Only QR Code Card -->
-            <div class="hidden md:flex items-center gap-4 glass-card rounded-3xl p-3.5 shadow-xl">
-              <div class="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner flex items-center justify-center">
-                <canvas id="qrCanvas" class="h-full w-full"></canvas>
-              </div>
-              <div class="max-w-[160px] space-y-1 pr-2">
-                <p class="text-xs font-bold">Scan with your phone to download</p>
-                <p class="text-[11px] leading-snug text-slate-500 dark:text-slate-400">
-                  Android release coming soon on Google Play.
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Right: 3D-Tilting Mobile Device Screen Playing Looping Video -->
-        <div id="phoneStage" class="lg:col-span-6 flex justify-center" style="perspective: 1100px;">
-          <div
-            id="phoneCard"
-            class="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-150 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl"
-            style="transform-style: preserve-3d; transform: rotateX(3deg) rotateY(-5deg);"
-          >
-            <div aria-hidden="true" class="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5">
-              <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-              <span class="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800"></span>
-            </div>
-
-            <div id="videoScreenWrap" class="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner" style="aspect-ratio: 768 / 576;">
-              <video
-                id="demoVideo"
-                src="https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4"
-                autoplay
-                loop
-                muted
-                playsinline
-                preload="auto"
-                class="h-full w-full object-contain"
-              ></video>
-
-              <button
-                id="videoMuteBtn"
-                type="button"
-                aria-label="Unmute app preview video"
-                class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 hover:bg-slate-900/90 cursor-pointer"
-              >
-                <span id="muteLabel">Unmute</span>
+  <main class="relative z-10">
+    <!-- Hero Section -->
+    <section id="top" class="relative overflow-hidden border-b border-[var(--border-subtle)]">
+      <div class="mx-auto max-w-[1200px] px-6 pt-10 pb-16 lg:pt-16 lg:pb-24">
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          <div class="lg:col-span-6 space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <p class="text-sm font-medium tracking-wide text-[var(--text-secondary)]">Leonida Edition</p>
+              <button id="themeToggleBtn" type="button" aria-label="Toggle Light/Dark theme" class="inline-flex h-9 items-center gap-2 rounded-xl border liquid-glass-subtle px-3 text-xs font-semibold text-[var(--text-primary)] cursor-pointer">
+                <span id="themeIcon">☾</span>
+                <span id="themeText">Dark Mode</span>
               </button>
+            </div>
+
+            <h1 class="font-display-vice text-[clamp(2.5rem,5vw,4.15rem)] font-bold leading-[1.03] tracking-tight text-balance">
+              Every daily utility, <span class="vice-gradient-text">built for daylight speed.</span>
+            </h1>
+
+            <p class="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg">
+              Smart Tools unites everyday converters, lossless image optimization, QR code generation, screen capture, and local-first Android tools inside one Liquid Glass workspace.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3.5 pt-1">
+              <a href="#android-app" class="vice-gradient-btn inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap">
+                Download App
+              </a>
+              <a href="#tools" class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-muted)] whitespace-nowrap">
+                Launch Web Tools &nearr;
+              </a>
+            </div>
+
+            <dl class="grid grid-cols-3 gap-4 border-t border-[var(--border-subtle)] pt-7 sm:gap-8">
+              <div>
+                <dt class="text-xs font-medium text-[var(--text-muted)]">Smart Utilities</dt>
+                <dd class="mt-1 font-display-vice text-3xl font-bold tabular-nums">50+</dd>
+              </div>
+              <div class="border-l border-[var(--border-subtle)] pl-4 sm:pl-6">
+                <dt class="text-xs font-medium text-[var(--text-muted)]">Architecture</dt>
+                <dd class="mt-1 font-display-vice text-3xl font-bold">Local-First</dd>
+              </div>
+              <div class="border-l border-[var(--border-subtle)] pl-4 sm:pl-6">
+                <dt class="text-xs font-medium text-[var(--text-muted)]">Keyboard</dt>
+                <dd class="mt-1 font-display-vice text-3xl font-bold">0% Logging</dd>
+              </div>
+            </dl>
+          </div>
+
+          <!-- 3D Tilting Hub Showcase -->
+          <div id="heroStage" class="lg:col-span-6 flex items-center justify-center" style="perspective: 1200px;">
+            <div id="heroCard" class="liquid-glass w-full max-w-[520px] rounded-[28px] border p-3 transition-transform duration-200 ease-out" style="transform: rotateX(4deg) rotateY(-6deg);">
+              <div class="overflow-hidden rounded-[20px] border border-[var(--border-subtle)]">
+                <div class="liquid-glass-subtle flex items-center justify-between border-b px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#FF2A85]"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#FF9E00]"></span>
+                    <span class="h-2.5 w-2.5 rounded-full bg-[#00B4D8]"></span>
+                  </div>
+                  <span class="font-mono text-[11px] font-medium text-[var(--text-muted)]">com.android.smarttools</span>
+                  <span class="text-[11px] font-semibold text-[#DB2777] dark:text-[#F472B6]">Live Suite</span>
+                </div>
+
+                <div class="relative h-44 w-full overflow-hidden bg-gradient-to-br from-sky-200 via-pink-200 to-amber-100 dark:from-slate-900 dark:via-indigo-950 dark:to-slate-900">
+                  <img src="./assets/leonida_daylight_skyline.jpg" alt="Leonida coastal skyline in daylight" referrerpolicy="no-referrer" onerror="this.style.display='none'" class="h-full w-full object-cover object-center" />
+                  <div class="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-slate-950/20 to-transparent"></div>
+                  <div class="absolute inset-x-0 bottom-0 p-4 text-white">
+                    <p class="text-[11px] font-medium text-cyan-200">Workspace Ready · Local Processing</p>
+                    <p class="font-display-vice text-2xl font-bold tracking-tight">Smart Tools Hub</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 p-4">
+                  <button type="button" data-open-tool="qr-studio" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50/80 text-[#0284C7] dark:bg-sky-950/70 dark:text-sky-300 font-bold text-xs">QR</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">QR Studio</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">Instant PNG export</p>
+                    </div>
+                  </button>
+                  <button type="button" data-open-tool="image-compressor" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-50/80 text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300 font-bold text-xs">IMG</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">Compressor</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">Lossless shrink</p>
+                    </div>
+                  </button>
+                  <button type="button" data-open-tool="file-converter" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50/80 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300 font-bold text-xs">CSV</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">JSON to CSV</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">Data converter</p>
+                    </div>
+                  </button>
+                  <button type="button" data-open-tool="unit-converter" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50/80 text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300 font-bold text-xs">FX</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">Unit Swapper</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">Currency &amp; math</p>
+                    </div>
+                  </button>
+                </div>
+
+                <div class="liquid-glass-subtle flex items-center justify-between border-t px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+                  <span>6 Instant Browser Utilities</span>
+                  <span class="font-mono text-[var(--text-primary)]">Static Ready</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. Apple-Style Bento Grid Feature Showcase -->
-    <section id="features" class="mx-auto max-w-6xl px-5 py-12 sm:px-8">
-      <div class="max-w-2xl space-y-2 mb-10 reveal-on-scroll">
-        <p class="text-xs font-bold uppercase tracking-widest text-sky-600 dark:text-sky-400">Architecture &amp; Capabilities</p>
-        <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Designed for clarity, speed, and privacy.</h2>
+    <!-- Android App Showcase -->
+    <section id="android-app" class="relative overflow-hidden border-b border-[var(--border-subtle)] py-20">
+      <div class="mx-auto max-w-[1200px] px-6">
+        <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+          <div class="lg:col-span-6 space-y-6 reveal">
+            <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#0284C7] dark:text-[#38BDF8]">
+              App Coming Soon · Google Play · com.android.smarttools
+            </p>
+            <h2 class="font-display-vice text-4xl font-bold tracking-tight sm:text-5xl text-balance">
+              Smart Tools for Android. <span class="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">Coming soon.</span>
+            </h2>
+            <p class="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
+              Every pocket utility, camera scanner, acoustic meter, biometric photo vault, and native Sinhala/English keyboard—crafted by incgo for fast local-first execution.
+            </p>
+
+            <div class="flex flex-wrap items-center gap-5 pt-2">
+              <div class="space-y-2.5">
+                <button id="playStoreBtn" type="button" class="inline-flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-slate-950 px-6 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 cursor-pointer">
+                  <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0" aria-hidden="true">
+                    <path fill="#34A853" d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z" />
+                    <path fill="#FBBC04" d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z" />
+                    <path fill="#EA4335" d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z" />
+                    <path fill="#4285F4" d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z" />
+                  </svg>
+                  <div>
+                    <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-75">Coming Soon on</span>
+                    <span class="block text-sm font-bold leading-tight">Google Play</span>
+                  </div>
+                </button>
+                <p id="comingSoonMsg" class="hidden text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
+                  Smart Tools for Android (com.android.smarttools) is launching soon on Google Play.
+                </p>
+              </div>
+
+              <!-- Desktop-Only Liquid Glass QR Card -->
+              <div class="liquid-glass hidden md:flex items-center gap-4 rounded-3xl border p-3.5">
+                <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner">
+                  <canvas id="qrCanvas" class="h-full w-full"></canvas>
+                </div>
+                <div class="max-w-[165px] space-y-1 pr-2">
+                  <p class="text-xs font-bold">Scan with your phone to download</p>
+                  <p class="text-[11px] leading-snug text-[var(--text-muted)]">Android release coming soon — open on mobile.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D-Tilting Mobile Device Screen -->
+          <div id="phoneStage" class="lg:col-span-6 flex justify-center reveal" style="perspective: 1100px;">
+            <div id="phoneCard" class="relative flex w-full max-w-[480px] items-center rounded-[36px] border-[6px] border-white bg-white p-2.5 pl-4 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18)] ring-1 ring-slate-900/10 transition-all duration-200 ease-out dark:border-slate-800 dark:bg-slate-950 dark:ring-white/10 dark:shadow-2xl" style="transform: rotateX(3deg) rotateY(-5deg);">
+              <div aria-hidden="true" class="pointer-events-none absolute left-1.5 top-1/2 flex -translate-y-1/2 flex-col items-center gap-1.5">
+                <span class="h-1.5 w-1.5 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                <span class="h-6 w-1 rounded-full bg-slate-200 dark:bg-slate-800"></span>
+              </div>
+
+              <div id="videoScreenWrap" class="relative w-full overflow-hidden rounded-[26px] bg-black shadow-inner" style="aspect-ratio: 768 / 576;">
+                <video id="demoVideo" src="https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4" autoplay loop muted playsinline preload="auto" class="h-full w-full object-contain"></video>
+                <button id="videoMuteBtn" type="button" aria-label="Unmute app preview video" class="absolute right-3 bottom-3 inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/70 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg backdrop-blur-md transition-transform hover:scale-105 cursor-pointer">
+                  <span id="muteLabel">Unmute</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5-Card Apple-Style Bento Grid -->
+        <div class="mt-16 grid grid-cols-1 gap-5 md:grid-cols-6">
+          <article class="reveal liquid-glass md:col-span-4 rounded-[24px] border p-7 hover:-translate-y-1">
+            <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+              <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(244,63,94,0.12)" />
+              <rect x="11" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="apple-wave-1" />
+              <rect x="15" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="apple-wave-2" />
+              <rect x="30.6" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="apple-wave-2" />
+              <rect x="34.6" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="apple-wave-3" />
+              <rect x="20" y="11" width="8" height="15" rx="4" fill="#F43F5E" />
+              <path d="M17.5 23.5C17.5 27.1 20.4 30 24 30C27.6 30 30.5 27.1 30.5 23.5M24 30V35.5M20.5 35.5H27.5" stroke="#E11D48" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Smart Audio &amp; Voice</h3>
+            <p class="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
+              Explicit Microphone access powers Sound Meter, Audio Cutter, and acoustic utilities—measured locally and never uploaded.
+            </p>
+          </article>
+
+          <article class="reveal liquid-glass md:col-span-2 rounded-[24px] border p-7 hover:-translate-y-1">
+            <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+              <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(99,102,241,0.12)" />
+              <path d="M12 18.5C12 16.8 13.3 15.5 15 15.5H17.5L19.4 12.8C19.8 12.3 20.4 12 21 12H27C27.6 12 28.2 12.3 28.6 12.8L30.5 15.5H33C34.7 15.5 36 16.8 36 18.5V32.5C36 34.2 34.7 35.5 33 35.5H15C13.3 35.5 12 34.2 12 32.5V18.5Z" stroke="#6366F1" stroke-width="2" />
+              <circle cx="24" cy="25" r="6.2" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="6 3" class="apple-aperture-ring" />
+              <circle cx="24" cy="25" r="2.6" fill="#6366F1" />
+            </svg>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Pro Camera &amp; Vision</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Opt-in Camera access for QR scanning, Document Scanner, and OCR Text Scanner under your direct control.
+            </p>
+          </article>
+
+          <article class="reveal liquid-glass md:col-span-3 rounded-[24px] border p-7 hover:-translate-y-1">
+            <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+              <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(245,158,11,0.12)" />
+              <g class="apple-doc-float">
+                <rect x="17" y="10.5" width="16" height="14" rx="2.5" class="fill-white dark:fill-slate-900" stroke="#F59E0B" stroke-width="1.8" />
+                <path d="M20.5 14.5H29.5M20.5 18H27" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round" />
+              </g>
+              <path d="M11 19C11 17.3 12.3 16 14 16H19.8L22.2 18.8H34C35.7 18.8 37 20.1 37 21.8V33C37 34.7 35.7 36 34 36H14C12.3 36 11 34.7 11 33V19Z" fill="#F59E0B" />
+            </svg>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Instant File Management &amp; Vault</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              App-scoped Photo &amp; Video Vault unlocked via Android Biometrics plus local File Manager, Cleaner, and Nearby Share.
+            </p>
+          </article>
+
+          <article class="reveal liquid-glass md:col-span-3 rounded-[24px] border p-7 hover:-translate-y-1">
+            <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
+              <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(16,185,129,0.12)" />
+              <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(-32 24 24)" stroke="#10B981" stroke-width="2" class="apple-gyro-orbit" />
+              <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(32 24 24)" stroke="#06B6D4" stroke-width="2" class="apple-gyro-counter" />
+              <circle cx="24" cy="24" r="3.4" fill="#10B981" />
+            </svg>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Precision Sensors &amp; Zero-Log Keyboard</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">
+              Hardware-driven Compass, Lux Meter, and Metal Detector paired with 100% local English, Sinhala, and Singlish keyboard input.
+            </p>
+          </article>
+
+          <article class="reveal liquid-glass md:col-span-6 flex flex-col gap-5 rounded-[24px] border p-7 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14 shrink-0" aria-hidden="true">
+                <rect x="2" y="2" width="44" height="44" rx="14" fill="rgba(14,165,233,0.12)" />
+                <path d="M24 7.5L11.5 12.6V22.2C11.5 30.2 16.8 37.3 24 39.8C31.2 37.3 36.5 30.2 36.5 22.2V12.6L24 7.5Z" stroke="#0EA5E9" stroke-width="2.2" class="apple-shield-pulse" fill="rgba(14,165,233,0.1)" />
+                <rect x="18" y="21.5" width="12" height="9.5" rx="2.6" fill="#0284C7" />
+                <circle cx="24" cy="26.2" r="1.4" fill="#FFFFFF" />
+              </svg>
+              <div>
+                <h3 class="font-display-vice text-2xl font-bold">Privacy First &amp; Local Processing</h3>
+                <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Nearly all utilities run directly on your device without user accounts. Review full permission disclosures and Terms of Use anytime.
+                </p>
+              </div>
+            </div>
+            <a href="privacy-policy.html" class="liquid-glass-subtle inline-flex shrink-0 items-center justify-center rounded-xl border px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+              Read Privacy Policy
+            </a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Browser Utilities Section -->
+    <section id="tools" class="mx-auto max-w-[1200px] px-6 py-20">
+      <div class="flex flex-col gap-6 md:flex-row md:items-end md:justify-between reveal">
+        <div class="max-w-2xl space-y-2.5">
+          <p class="text-sm font-semibold text-[#DB2777] dark:text-[#F472B6]">01. Interactive Bento Utilities</p>
+          <h2 class="font-display-vice text-4xl font-extrabold tracking-tight sm:text-5xl text-balance">
+            Six live tools ready inside your browser
+          </h2>
+          <p class="text-base text-[var(--text-secondary)]">
+            Filter by workflow and click any card to launch a working client-side utility.
+          </p>
+        </div>
+
+        <div id="toolFilterBar" role="tablist" aria-label="Filter smart tools" class="liquid-glass-subtle inline-flex flex-wrap items-center gap-1 rounded-xl border p-1">
+          <button type="button" data-filter="All" class="filter-btn rounded-lg bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950 cursor-pointer">All</button>
+          <button type="button" data-filter="Media" class="filter-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">Media</button>
+          <button type="button" data-filter="Files" class="filter-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">Files</button>
+          <button type="button" data-filter="Converters" class="filter-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">Converters</button>
+        </div>
       </div>
 
-      <div class="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <!-- Card 1 (Large): Smart Audio & Voice -->
-        <article class="reveal-on-scroll md:col-span-2 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
-          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
-            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-rose-500/10 dark:fill-rose-400/15"/>
-            <rect x="11" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="anim-wave-1"/>
-            <rect x="15" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="anim-wave-2"/>
-            <rect x="30.6" y="15" width="2.4" height="18" rx="1.2" fill="#F43F5E" class="anim-wave-2"/>
-            <rect x="34.6" y="18" width="2.4" height="12" rx="1.2" fill="#FB7185" class="anim-wave-3"/>
-            <rect x="20" y="11" width="8" height="15" rx="4" fill="#F43F5E"/>
-            <path d="M17.5 23.5C17.5 27.1 20.4 30 24 30C27.6 30 30.5 27.1 30.5 23.5M24 30V35.5M20.5 35.5H27.5" stroke="#E11D48" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <h3 class="mt-5 text-2xl font-bold tracking-tight">Smart Audio &amp; Voice</h3>
-          <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Explicit Microphone permission powers studio-clear voice memos, sound capture, and real-time audio meters—active strictly when you press record.
-          </p>
-        </article>
-
-        <!-- Card 2: Pro Camera & Vision -->
-        <article class="reveal-on-scroll glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
-          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
-            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-indigo-500/10 dark:fill-indigo-400/15"/>
-            <path d="M12 18.5C12 16.8 13.3 15.5 15 15.5H17.5L19.4 12.8C19.8 12.3 20.4 12 21 12H27C27.6 12 28.2 12.3 28.6 12.8L30.5 15.5H33C34.7 15.5 36 16.8 36 18.5V32.5C36 34.2 34.7 35.5 33 35.5H15C13.3 35.5 12 34.2 12 32.5V18.5Z" stroke="#6366F1" stroke-width="2"/>
-            <circle cx="24" cy="25" r="6.2" stroke="#0EA5E9" stroke-width="2" stroke-dasharray="6 3" class="anim-aperture"/>
-            <circle cx="24" cy="25" r="2.6" fill="#6366F1"/>
-          </svg>
-          <h3 class="mt-5 text-2xl font-bold tracking-tight">Pro Camera &amp; Vision</h3>
-          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Opt-in Camera access enables instant QR/barcode scanning, document capture, and visual text extraction under your direct control.
-          </p>
-        </article>
-
-        <!-- Card 3: Instant File Management -->
-        <article class="reveal-on-scroll glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
-          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
-            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-amber-500/10 dark:fill-amber-400/15"/>
-            <g class="anim-doc">
-              <rect x="17" y="10.5" width="16" height="14" rx="2.5" class="fill-white dark:fill-slate-900" stroke="#F59E0B" stroke-width="1.8"/>
-              <path d="M20.5 14.5H29.5M20.5 18H27" stroke="#F59E0B" stroke-width="1.8" stroke-linecap="round"/>
-            </g>
-            <path d="M11 19C11 17.3 12.3 16 14 16H19.8L22.2 18.8H34C35.7 18.8 37 20.1 37 21.8V33C37 34.7 35.7 36 34 36H14C12.3 36 11 34.7 11 33V19Z" fill="#F59E0B"/>
-          </svg>
-          <h3 class="mt-5 text-2xl font-bold tracking-tight">Instant File Management</h3>
-          <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Scoped Files &amp; Storage access lets you import, compress, convert, and save documents seamlessly via Android file pickers.
-          </p>
-        </article>
-
-        <!-- Card 4: Precision Motion Sensors -->
-        <article class="reveal-on-scroll md:col-span-2 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl">
-          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14" aria-hidden="true">
-            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-emerald-500/10 dark:fill-emerald-400/15"/>
-            <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(-32 24 24)" stroke="#10B981" stroke-width="2" class="anim-gyro"/>
-            <ellipse cx="24" cy="24" rx="13.5" ry="5.8" transform="rotate(32 24 24)" stroke="#06B6D4" stroke-width="2" class="anim-gyro-rev"/>
-            <circle cx="24" cy="24" r="3.4" fill="#10B981"/>
-          </svg>
-          <h3 class="mt-5 text-2xl font-bold tracking-tight">Precision Motion Sensors</h3>
-          <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-            Accelerometer, gyroscope, and orientation sensor telemetry evaluated locally in memory for precision level and measurement tools.
-          </p>
-        </article>
-
-        <!-- Card 5 (Wide): Privacy First & Local Processing -->
-        <article class="reveal-on-scroll md:col-span-3 glass-card rounded-[24px] p-7 shadow-sm transition-all duration-200 hover:-translate-y-1 hover:shadow-xl flex flex-col sm:flex-row sm:items-center gap-6">
-          <svg viewBox="0 0 48 48" fill="none" class="h-14 w-14 shrink-0" aria-hidden="true">
-            <rect x="2" y="2" width="44" height="44" rx="14" class="fill-sky-500/10 dark:fill-sky-400/15"/>
-            <path d="M24 7.5L11.5 12.6V22.2C11.5 30.2 16.8 37.3 24 39.8C31.2 37.3 36.5 30.2 36.5 22.2V12.6L24 7.5Z" stroke="#0EA5E9" stroke-width="2.2" class="anim-shield fill-sky-500/10"/>
-            <rect x="18" y="21.5" width="12" height="9.5" rx="2.6" fill="#0284C7"/>
-            <circle cx="24" cy="26.2" r="1.4" fill="#FFFFFF"/>
-          </svg>
+      <div id="toolsGrid" class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
+        <button type="button" data-tool="qr-studio" data-category="Files" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
-            <h3 class="text-2xl font-bold tracking-tight">Privacy First &amp; Local Processing</h3>
-            <p class="mt-1.5 max-w-2xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Built with zero data selling and user-revocable Android permissions. Files, recordings, and sensor inputs remain strictly under your control.
-            </p>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-xs font-bold text-[#0284C7] dark:bg-sky-950/70 dark:text-sky-300">QR</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">QR &amp; Barcode Studio</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Generate crisp 512px QR codes with custom palettes and instant PNG download.</p>
           </div>
-        </article>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Vector Engine · Offline Ready</div>
+        </button>
+
+        <button type="button" data-tool="image-compressor" data-category="Media" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-pink-50 text-xs font-bold text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300">IMG</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Image Compressor</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Shrink PNG and JPEG files locally in your browser with real-time KB savings.</p>
+          </div>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Canvas Engine · Zero Upload</div>
+        </button>
+
+        <button type="button" data-tool="file-converter" data-category="Files" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xs font-bold text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300">CSV</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">File &amp; JSON-CSV Converter</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Transform JSON arrays into clean CSV spreadsheets with one-click copy and download.</p>
+          </div>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Data Utility · Instant Parse</div>
+        </button>
+
+        <button type="button" data-tool="unit-converter" data-category="Converters" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-xs font-bold text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300">FX</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Unit &amp; Currency Converter</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Switch cleanly between currencies, lengths, and data units with instant precision.</p>
+          </div>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Precision Math · Live Swap</div>
+        </button>
+
+        <button type="button" data-tool="screen-recorder" data-category="Media" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-xs font-bold text-[#0284C7] dark:bg-cyan-950/70 dark:text-cyan-300">REC</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Screen &amp; Clip Recorder</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Record any browser tab or window straight to WebM with instant preview.</p>
+          </div>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">MediaStream API · WebM VP9</div>
+        </button>
+
+        <button type="button" data-tool="ai-extractor" data-category="Files" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+          <div>
+            <div class="flex items-center justify-between gap-4">
+              <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-xs font-bold text-[#BE185D] dark:bg-rose-950/70 dark:text-rose-300">TXT</span>
+              <span class="text-xs font-semibold text-[var(--text-muted)]">Open Tool &nearr;</span>
+            </div>
+            <h3 class="mt-5 font-display-vice text-2xl font-bold">Text &amp; Entity Extractor</h3>
+            <p class="mt-2 text-sm leading-relaxed text-[var(--text-secondary)]">Turn invoices, meeting notes, or cluttered logs into structured fields locally.</p>
+          </div>
+          <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Smart Parser · Local Output</div>
+        </button>
       </div>
     </section>
   </main>
 
-  <!-- 3. Minimalist Footer & Legal Links -->
-  <footer class="relative z-10 border-t border-slate-900/10 glass-card dark:border-slate-800/80">
-    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-8">
-      <div class="flex flex-wrap items-center justify-center gap-3">
-        <span>&copy; 2026 <strong class="text-slate-800 dark:text-slate-200" data-placeholder="developerName">[DEVELOPER / COMPANY NAME]</strong></span>
-        <span aria-hidden="true">·</span>
-        <a href="mailto:[YOUR CONTACT EMAIL]" class="hover:text-slate-900 dark:hover:text-white" data-placeholder="contactEmail">[YOUR CONTACT EMAIL]</a>
+  <!-- Footer -->
+  <footer id="releases" class="relative z-10 border-t border-[var(--border-subtle)] liquid-glass pt-16 pb-24 md:pb-12">
+    <div class="mx-auto max-w-[1200px] px-6">
+      <div class="vice-gradient-border liquid-glass rounded-3xl border p-6 sm:p-10">
+        <div class="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div class="max-w-xl space-y-2">
+            <button id="changelogBtn" type="button" class="inline-flex items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-1 text-xs font-semibold cursor-pointer">
+              <span class="vice-gradient-text font-bold">v4.2.0 Leonida</span>
+              <span aria-hidden="true">·</span>
+              <span id="changelogLabel">View Changelog</span>
+            </button>
+            <h2 class="font-display-vice text-4xl font-bold tracking-tight sm:text-5xl">Take Smart Tools everywhere</h2>
+            <p class="text-sm leading-relaxed text-[var(--text-secondary)]">
+              Follow the upcoming native Android APK package and official Google Play Store release (<code class="font-mono text-xs">com.android.smarttools</code>).
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto">
+            <button type="button" data-platform="apk" class="plat-btn liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left cursor-pointer">
+              <span class="text-xs font-bold text-[#DB2777] dark:text-[#F472B6]">APK</span>
+              <div class="mt-4">
+                <p class="text-sm font-bold">Android APK</p>
+                <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">Coming Soon · ARM64 Universal</p>
+              </div>
+            </button>
+            <button type="button" data-platform="play" class="plat-btn liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left cursor-pointer">
+              <span class="text-xs font-bold text-[#0284C7] dark:text-[#38BDF8]">PLAY</span>
+              <div class="mt-4">
+                <p class="text-sm font-bold">Google Play</p>
+                <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">Coming Soon · Android 11+</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <div id="platformNotice" class="hidden mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-5 py-4 text-xs text-[var(--text-secondary)]">
+          <span id="platformNoticeText"></span>
+          <button id="dismissNoticeBtn" type="button" class="font-semibold text-[#DB2777] dark:text-[#F472B6] hover:underline cursor-pointer">Dismiss</button>
+        </div>
+
+        <div id="changelogPanel" class="hidden mt-6 grid grid-cols-1 gap-4 border-t border-[var(--border-subtle)] pt-6 md:grid-cols-2">
+          <div class="liquid-glass-subtle rounded-2xl border p-5">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold">v4.2.0 Leonida Daylight</span><span class="text-[var(--text-muted)]">November 2026</span></div>
+            <ul class="mt-3 space-y-1.5 text-xs text-[var(--text-secondary)] list-disc pl-4">
+              <li>Dual-theme Light &amp; Dark Liquid Glass workspace</li>
+              <li>Privacy-first local Android utilities &amp; zero-keylogging IME</li>
+            </ul>
+          </div>
+          <div class="liquid-glass-subtle rounded-2xl border p-5">
+            <div class="flex items-center justify-between text-xs"><span class="font-bold">v4.1.0 Coastal Sync</span><span class="text-[var(--text-muted)]">September 2026</span></div>
+            <ul class="mt-3 space-y-1.5 text-xs text-[var(--text-secondary)] list-disc pl-4">
+              <li>Client-side Canvas image compression and offline QR Studio</li>
+              <li>Instant JSON-to-CSV data conversion and unit swapper</li>
+            </ul>
+          </div>
+        </div>
       </div>
 
-      <div class="flex items-center gap-5 font-medium">
-        <a href="privacy.html" class="hover:text-slate-950 dark:hover:text-white">Privacy Policy</a>
-        <a href="tos.html" class="hover:text-slate-950 dark:hover:text-white">Terms of Service</a>
+      <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[var(--border-subtle)] pt-8 text-xs text-[var(--text-muted)] sm:flex-row">
+        <div class="flex flex-wrap items-center gap-4">
+          <span class="font-display-vice text-base font-bold text-[var(--text-primary)]">Smart Tools</span>
+          <span aria-hidden="true">·</span>
+          <span>&copy; 2026 incgo</span>
+          <span aria-hidden="true">·</span>
+          <a href="privacy-policy.html" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">Privacy Policy</a>
+          <a href="terms.html" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">Terms of Use</a>
+          <span aria-hidden="true">·</span>
+          <a href="mailto:deepikawikramaaracchi@gmail.com" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">deepikawikramaaracchi@gmail.com</a>
+        </div>
+
+        <div class="flex items-center gap-5">
+          <a href="#tools" class="hover:text-[var(--text-primary)]">Utilities</a>
+          <a href="#top" class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 font-semibold text-[var(--text-primary)]">Top &uarr;</a>
+        </div>
       </div>
     </div>
   </footer>
 
   <!-- Mobile-Only Sticky Bottom Download Bar -->
   <div class="fixed inset-x-4 bottom-4 z-30 md:hidden">
-    <div class="glass-card flex items-center justify-between gap-3 rounded-2xl px-4 py-2.5 shadow-xl">
+    <div class="liquid-glass flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5">
       <div class="min-w-0">
-        <p class="truncate text-xs font-bold" data-placeholder="appName">[YOUR APP NAME]</p>
-        <p class="truncate text-[11px] text-sky-600 dark:text-sky-400">App Coming Soon</p>
+        <p class="truncate text-xs font-bold">Smart Tools</p>
+        <p class="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">Android App · Coming Soon</p>
       </div>
-      <a
-        href="#download"
-        class="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950"
-      >
-        Download App
-      </a>
+      <a href="#android-app" class="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950">Download App</a>
+    </div>
+  </div>
+
+  <!-- Tool Modal -->
+  <div id="toolModalBackdrop" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="vice-gradient-border liquid-glass relative w-full max-w-2xl overflow-hidden rounded-2xl border">
+      <div class="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-5">
+        <div>
+          <h3 id="modalTitle" class="font-display-vice text-2xl font-bold"></h3>
+          <p id="modalSubtitle" class="mt-0.5 text-sm text-[var(--text-secondary)]"></p>
+        </div>
+        <button id="closeModalBtn" type="button" aria-label="Close modal" class="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-sm font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="modalBody" class="max-h-[75vh] overflow-y-auto p-6"></div>
     </div>
   </div>
 
   <script>
-    // =========================================================================
-    // [PLACEHOLDERS] — Customize these values before deploying
-    // =========================================================================
-    const APP_CONFIG = {
-      appName: "[YOUR APP NAME]",
-      developerName: "[DEVELOPER / COMPANY NAME]",
-      contactEmail: "[YOUR CONTACT EMAIL]",
-      playStoreUrl: "[PLAY_STORE_URL]",
-      appComingSoon: true,
-    };
-
-    // Apply placeholders dynamically
-    document.querySelectorAll('[data-placeholder="appName"]').forEach((el) => {
-      el.textContent = APP_CONFIG.appName;
-    });
-    document.querySelectorAll('[data-placeholder="developerName"]').forEach((el) => {
-      el.textContent = APP_CONFIG.developerName;
-    });
-    document.querySelectorAll('[data-placeholder="contactEmail"]').forEach((el) => {
-      el.textContent = APP_CONFIG.contactEmail;
-      if (el.tagName === "A") {
-        el.setAttribute("href", `mailto:${APP_CONFIG.contactEmail}`);
-      }
-    });
-
-    // Generate QR Code for Desktop visitors
-    const qrCanvas = document.getElementById("qrCanvas");
-    const qrTarget =
-      APP_CONFIG.playStoreUrl !== "[PLAY_STORE_URL]"
-        ? APP_CONFIG.playStoreUrl
-        : window.location.href;
-    if (qrCanvas && window.QRious) {
-      new window.QRious({
-        element: qrCanvas,
-        value: qrTarget,
-        size: 160,
-        foreground: "#0F172A",
-        background: "#FFFFFF",
+    (function () {
+      // Theme Toggle
+      const themeBtn = document.getElementById("themeToggleBtn");
+      const themeIcon = document.getElementById("themeIcon");
+      const themeText = document.getElementById("themeText");
+      const syncThemeUI = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        if (themeIcon) themeIcon.textContent = isDark ? "☀" : "☾";
+        if (themeText) themeText.textContent = isDark ? "Light Mode" : "Dark Mode";
+      };
+      syncThemeUI();
+      themeBtn?.addEventListener("click", () => {
+        const nextDark = !document.documentElement.classList.contains("dark");
+        document.documentElement.classList.toggle("dark", nextDark);
+        document.documentElement.style.colorScheme = nextDark ? "dark" : "light";
+        localStorage.setItem("smart-tools-theme", nextDark ? "dark" : "light");
+        syncThemeUI();
       });
-    }
 
-    // Handle "App Coming Soon" click notice on Play Store CTA
-    const playLink = document.getElementById("playStoreLink");
-    const comingSoonToast = document.getElementById("comingSoonToast");
-    if (playLink) {
-      playLink.setAttribute("href", APP_CONFIG.playStoreUrl);
-      playLink.addEventListener("click", (e) => {
-        if (APP_CONFIG.appComingSoon || APP_CONFIG.playStoreUrl === "[PLAY_STORE_URL]") {
-          e.preventDefault();
-          comingSoonToast?.classList.remove("hidden");
-        }
+      // Mobile Menu
+      const mobileMenuBtn = document.getElementById("mobileMenuBtn");
+      const mobileMenu = document.getElementById("mobileMenu");
+      mobileMenuBtn?.addEventListener("click", () => {
+        mobileMenu?.classList.toggle("hidden");
+        mobileMenu?.classList.toggle("flex");
       });
-    }
 
-    // System Preference + Manual Dark/Light Theme Toggle
-    const htmlEl = document.documentElement;
-    const sunIcon = document.getElementById("themeIconSun");
-    const moonIcon = document.getElementById("themeIconMoon");
-
-    function applyTheme(mode) {
-      const isDark = mode === "dark";
-      htmlEl.classList.toggle("dark", isDark);
-      sunIcon?.classList.toggle("hidden", !isDark);
-      moonIcon?.classList.toggle("hidden", isDark);
-    }
-
-    const savedTheme = localStorage.getItem("app-landing-theme");
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(savedTheme || (systemDark ? "dark" : "light"));
-
-    document.getElementById("themeToggleBtn")?.addEventListener("click", () => {
-      const next = htmlEl.classList.contains("dark") ? "light" : "dark";
-      localStorage.setItem("app-landing-theme", next);
-      applyTheme(next);
-    });
-
-    // Lightweight 3D Mouse-Tilt Effect for Phone Mockup
-    const phoneStage = document.getElementById("phoneStage");
-    const phoneCard = document.getElementById("phoneCard");
-    if (phoneStage && phoneCard) {
-      phoneStage.addEventListener("pointermove", (e) => {
-        const rect = phoneStage.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        phoneCard.style.transform = `rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 12).toFixed(2)}deg)`;
-      });
-      phoneStage.addEventListener("pointerleave", () => {
-        phoneCard.style.transform = "rotateX(3deg) rotateY(-5deg)";
-      });
-    }
-
-    // Video Mute / Unmute Toggle + Adaptive Native Resolution Aspect Ratio
-    const demoVideo = document.getElementById("demoVideo");
-    const videoScreenWrap = document.getElementById("videoScreenWrap");
-    const videoMuteBtn = document.getElementById("videoMuteBtn");
-    const muteLabel = document.getElementById("muteLabel");
-
-    if (demoVideo && videoScreenWrap) {
-      demoVideo.addEventListener("loadedmetadata", () => {
-        if (demoVideo.videoWidth > 0 && demoVideo.videoHeight > 0) {
-          videoScreenWrap.style.aspectRatio = `${demoVideo.videoWidth} / ${demoVideo.videoHeight}`;
-        }
-      });
-    }
-
-    if (demoVideo && videoMuteBtn && muteLabel) {
-      videoMuteBtn.addEventListener("click", () => {
-        demoVideo.muted = !demoVideo.muted;
-        if (!demoVideo.muted) {
-          demoVideo.play().catch(() => {});
-        }
-        muteLabel.textContent = demoVideo.muted ? "Unmute" : "Mute";
-        videoMuteBtn.setAttribute(
-          "aria-label",
-          demoVideo.muted ? "Unmute app preview video" : "Mute app preview video"
-        );
-      });
-    }
-
-    // Smooth Scroll Fade-Up via IntersectionObserver
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-            observer.unobserve(entry.target);
-          }
+      // Desktop QR Code
+      const qrCanvas = document.getElementById("qrCanvas");
+      if (qrCanvas && window.QRious) {
+        new window.QRious({
+          element: qrCanvas,
+          value: window.location.href,
+          size: 160,
+          foreground: "#0F172A",
+          background: "#FFFFFF",
         });
-      },
-      { threshold: 0.05 }
-    );
-    document.querySelectorAll(".reveal-on-scroll").forEach((el) => observer.observe(el));
+      }
+
+      // Play Store Coming Soon Notice
+      document.getElementById("playStoreBtn")?.addEventListener("click", () => {
+        document.getElementById("comingSoonMsg")?.classList.remove("hidden");
+      });
+
+      // 3D Tilt Effects
+      const attachTilt = (stageId, cardId, defRx, defRy) => {
+        const stage = document.getElementById(stageId);
+        const card = document.getElementById(cardId);
+        if (!stage || !card) return;
+        stage.addEventListener("pointermove", (e) => {
+          const r = stage.getBoundingClientRect();
+          const nx = (e.clientX - r.left) / r.width - 0.5;
+          const ny = (e.clientY - r.top) / r.height - 0.5;
+          card.style.transform = `rotateX(${(-ny * 10).toFixed(2)}deg) rotateY(${(nx * 12).toFixed(2)}deg)`;
+        });
+        stage.addEventListener("pointerleave", () => {
+          card.style.transform = `rotateX(${defRx}deg) rotateY(${defRy}deg)`;
+        });
+      };
+      attachTilt("heroStage", "heroCard", 4, -6);
+      attachTilt("phoneStage", "phoneCard", 3, -5);
+
+      // Video Mute/Unmute & Aspect Ratio
+      const demoVideo = document.getElementById("demoVideo");
+      const videoWrap = document.getElementById("videoScreenWrap");
+      const muteBtn = document.getElementById("videoMuteBtn");
+      const muteLabel = document.getElementById("muteLabel");
+      demoVideo?.addEventListener("loadedmetadata", () => {
+        if (demoVideo.videoWidth > 0 && demoVideo.videoHeight > 0 && videoWrap) {
+          videoWrap.style.aspectRatio = `${demoVideo.videoWidth} / ${demoVideo.videoHeight}`;
+        }
+      });
+      muteBtn?.addEventListener("click", () => {
+        if (!demoVideo || !muteLabel) return;
+        demoVideo.muted = !demoVideo.muted;
+        if (!demoVideo.muted) demoVideo.play().catch(() => {});
+        muteLabel.textContent = demoVideo.muted ? "Unmute" : "Mute";
+      });
+
+      // Tool Filter
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cat = btn.getAttribute("data-filter");
+          document.querySelectorAll(".filter-btn").forEach((b) => {
+            const active = b === btn;
+            b.className = active
+              ? "filter-btn rounded-lg bg-slate-950 px-3.5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950 cursor-pointer"
+              : "filter-btn rounded-lg px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer";
+          });
+          document.querySelectorAll(".tool-card").forEach((card) => {
+            const c = card.getAttribute("data-category");
+            const span = card.getAttribute("data-span") || "md:col-span-1";
+            const show = cat === "All" || c === cat;
+            card.classList.toggle("hidden", !show);
+            card.classList.remove("md:col-span-2", "md:col-span-1");
+            card.classList.add(cat === "All" ? span : "md:col-span-1");
+          });
+        });
+      });
+
+      // Changelog & Platform Selector
+      const changelogBtn = document.getElementById("changelogBtn");
+      const changelogPanel = document.getElementById("changelogPanel");
+      const changelogLabel = document.getElementById("changelogLabel");
+      changelogBtn?.addEventListener("click", () => {
+        const hidden = changelogPanel?.classList.toggle("hidden");
+        if (changelogLabel) changelogLabel.textContent = hidden ? "View Changelog" : "Hide Changelog";
+      });
+      const platformNotice = document.getElementById("platformNotice");
+      const platformNoticeText = document.getElementById("platformNoticeText");
+      document.querySelectorAll(".plat-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = btn.getAttribute("data-platform");
+          if (platformNoticeText) {
+            platformNoticeText.textContent = p === "apk"
+              ? "Smart Tools Android APK is coming soon. Sideloading packages will be published here at launch."
+              : "Smart Tools on Google Play is coming soon. Official Android release is currently in preparation.";
+          }
+          platformNotice?.classList.remove("hidden");
+        });
+      });
+      document.getElementById("dismissNoticeBtn")?.addEventListener("click", () => {
+        platformNotice?.classList.add("hidden");
+      });
+
+      // Client-Side Interactive Tool Modal
+      const backdrop = document.getElementById("toolModalBackdrop");
+      const modalTitle = document.getElementById("modalTitle");
+      const modalSubtitle = document.getElementById("modalSubtitle");
+      const modalBody = document.getElementById("modalBody");
+      const closeModal = () => backdrop?.classList.add("hidden");
+      document.getElementById("closeModalBtn")?.addEventListener("click", closeModal);
+      backdrop?.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+      const TOOL_META = {
+        "qr-studio": ["QR & Barcode Studio", "Generate crisp 512px QR codes with instant PNG download."],
+        "image-compressor": ["Image Compressor", "Client-side Canvas compression with real-time byte savings."],
+        "file-converter": ["File & JSON-CSV Converter", "Convert JSON arrays to CSV directly in your browser."],
+        "unit-converter": ["Unit & Currency Converter", "Instant conversions across currencies, lengths, and data."],
+        "screen-recorder": ["Screen & Clip Recorder", "Capture browser tab or screen video cleanly in WebM format."],
+        "ai-extractor": ["Text & Entity Extractor", "Extract clean summaries and structured key-value fields locally."],
+      };
+
+      function openToolModal(toolId) {
+        if (!backdrop || !modalTitle || !modalSubtitle || !modalBody) return;
+        const meta = TOOL_META[toolId];
+        if (!meta) return;
+        modalTitle.textContent = meta[0];
+        modalSubtitle.textContent = meta[1];
+        backdrop.classList.remove("hidden");
+
+        if (toolId === "qr-studio") {
+          modalBody.innerHTML = `
+            <div class="grid grid-cols-1 gap-6 sm:grid-cols-12 items-center">
+              <div class="sm:col-span-7 space-y-4">
+                <input id="qrInput" type="text" value="https://play.google.com/store/apps/details?id=com.android.smarttools" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3.5 py-2.5 text-sm" />
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" data-color="#0F172A" class="qr-col rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer">Obsidian</button>
+                  <button type="button" data-color="#DB2777" class="qr-col rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer">Vice Pink</button>
+                  <button type="button" data-color="#0284C7" class="qr-col rounded-lg border px-3 py-1.5 text-xs font-semibold cursor-pointer">Ocean Cyan</button>
+                </div>
+                <a id="qrDlLink" download="smart-tools-qr.png" class="vice-gradient-btn inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold text-white cursor-pointer">Download PNG (512px)</a>
+              </div>
+              <div class="sm:col-span-5 flex justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-5">
+                <canvas id="toolQrCanvas" class="h-44 w-44 rounded-xl bg-white p-2"></canvas>
+              </div>
+            </div>`;
+          let fg = "#0F172A";
+          const renderQr = () => {
+            const c = document.getElementById("toolQrCanvas");
+            const val = document.getElementById("qrInput")?.value || "https://smart-tools.app";
+            if (c && window.QRious) {
+              new window.QRious({ element: c, value: val, size: 512, foreground: fg, background: "#FFFFFF" });
+              document.getElementById("qrDlLink")?.setAttribute("href", c.toDataURL("image/png"));
+            }
+          };
+          renderQr();
+          document.getElementById("qrInput")?.addEventListener("input", renderQr);
+          modalBody.querySelectorAll(".qr-col").forEach((b) => b.addEventListener("click", () => { fg = b.getAttribute("data-color"); renderQr(); }));
+        } else if (toolId === "image-compressor") {
+          modalBody.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <label class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2 text-xs font-semibold cursor-pointer">
+                  Choose Image<input id="imgFileInput" type="file" accept="image/*" class="hidden" />
+                </label>
+                <span id="imgStats" class="text-xs font-semibold tabular-nums">Select an image to compress</span>
+              </div>
+              <div>
+                <div class="flex justify-between text-xs mb-1"><span>JPEG Quality</span><span id="qVal" class="font-mono">75%</span></div>
+                <input id="qSlider" type="range" min="15" max="95" value="75" class="w-full accent-[#FF2A85]" />
+              </div>
+              <div id="imgPreviewWrap" class="hidden space-y-3">
+                <img id="imgPreview" alt="Compressed preview" class="h-48 w-full rounded-xl object-cover border border-[var(--border-subtle)]" />
+                <a id="imgDlBtn" download="compressed.jpg" class="vice-gradient-btn inline-flex items-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white">Download Compressed JPEG</a>
+              </div>
+            </div>`;
+          let currentImg = null, origKb = 0;
+          const run = () => {
+            if (!currentImg) return;
+            const q = Number(document.getElementById("qSlider")?.value || 75);
+            document.getElementById("qVal").textContent = q + "%";
+            const c = document.createElement("canvas");
+            const scale = Math.min(1, 1280 / currentImg.naturalWidth);
+            c.width = Math.round(currentImg.naturalWidth * scale);
+            c.height = Math.round(currentImg.naturalHeight * scale);
+            c.getContext("2d").drawImage(currentImg, 0, 0, c.width, c.height);
+            c.toBlob((blob) => {
+              if (!blob) return;
+              const outKb = Math.round(blob.size / 1024);
+              const saved = origKb > 0 ? Math.max(0, Math.round(((origKb - outKb) / origKb) * 100)) : 0;
+              document.getElementById("imgStats").textContent = `Original: ${origKb} KB · Output: ${outKb} KB (-${saved}%)`;
+              const url = URL.createObjectURL(blob);
+              document.getElementById("imgPreview").src = url;
+              document.getElementById("imgDlBtn").href = url;
+              document.getElementById("imgPreviewWrap")?.classList.remove("hidden");
+            }, "image/jpeg", q / 100);
+          };
+          document.getElementById("qSlider")?.addEventListener("input", run);
+          document.getElementById("imgFileInput")?.addEventListener("change", (e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            origKb = Math.max(1, Math.round(f.size / 1024));
+            const r = new FileReader();
+            r.onload = () => {
+              const im = new Image();
+              im.onload = () => { currentImg = im; run(); };
+              im.src = String(r.result);
+            };
+            r.readAsDataURL(f);
+          });
+        } else if (toolId === "file-converter") {
+          modalBody.innerHTML = `
+            <div class="space-y-4">
+              <textarea id="jsonSrc" rows="5" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 font-mono text-xs">[
+  {"tool": "QR Studio", "mode": "Offline", "status": "Ready"},
+  {"tool": "Image Compressor", "mode": "Local", "status": "Ready"}
+]</textarea>
+              <div class="flex flex-wrap gap-2">
+                <button id="convertCsvBtn" type="button" class="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950 cursor-pointer">Convert to CSV</button>
+                <button id="saveCsvBtn" type="button" class="rounded-lg bg-[#0284C7] px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">Save CSV</button>
+              </div>
+              <pre id="csvOut" class="max-h-40 overflow-auto rounded-xl bg-slate-950 p-3 font-mono text-xs text-cyan-200"></pre>
+            </div>`;
+          const convert = () => {
+            try {
+              const parsed = JSON.parse(document.getElementById("jsonSrc").value);
+              const rows = Array.isArray(parsed) ? parsed : [parsed];
+              const headers = Array.from(new Set(rows.flatMap((r) => Object.keys(r))));
+              const csv = [headers.join(","), ...rows.map((r) => headers.map((h) => `"${String(r[h] ?? "").replace(/"/g, '""')}"`).join(","))].join("\n");
+              document.getElementById("csvOut").textContent = csv;
+            } catch {
+              document.getElementById("csvOut").textContent = "Invalid JSON syntax.";
+            }
+          };
+          convert();
+          document.getElementById("convertCsvBtn")?.addEventListener("click", convert);
+          document.getElementById("saveCsvBtn")?.addEventListener("click", () => {
+            const blob = new Blob([document.getElementById("csvOut").textContent], { type: "text/csv" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "converted-data.csv";
+            a.click();
+          });
+        } else if (toolId === "unit-converter") {
+          modalBody.innerHTML = `
+            <div class="space-y-4">
+              <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div class="space-y-1.5">
+                  <label class="text-xs font-semibold">Amount (USD)</label>
+                  <input id="unitAmt" type="number" value="100" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-2.5 font-mono text-sm" />
+                </div>
+                <div class="space-y-1.5">
+                  <label class="text-xs font-semibold">Target Currency</label>
+                  <select id="unitTarget" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2.5 text-sm">
+                    <option value="LKR" data-rate="298.5">Sri Lankan Rupee (LKR)</option>
+                    <option value="EUR" data-rate="0.92">Euro (EUR)</option>
+                    <option value="GBP" data-rate="0.79">British Pound (GBP)</option>
+                    <option value="JPY" data-rate="151.4">Japanese Yen (JPY)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="rounded-xl bg-slate-950 p-4 font-mono text-lg font-bold text-cyan-300 tabular-nums" id="unitRes">29,850.00 LKR</div>
+            </div>`;
+          const calc = () => {
+            const amt = parseFloat(document.getElementById("unitAmt").value) || 0;
+            const sel = document.getElementById("unitTarget");
+            const opt = sel.options[sel.selectedIndex];
+            const rate = parseFloat(opt.getAttribute("data-rate"));
+            document.getElementById("unitRes").textContent = (amt * rate).toLocaleString(undefined, { maximumFractionDigits: 2 }) + " " + sel.value;
+          };
+          document.getElementById("unitAmt")?.addEventListener("input", calc);
+          document.getElementById("unitTarget")?.addEventListener("change", calc);
+        } else if (toolId === "screen-recorder") {
+          modalBody.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4">
+                <span id="recState" class="text-sm font-semibold">Ready to Record (WebM)</span>
+                <button id="recBtn" type="button" class="vice-gradient-btn rounded-xl px-4 py-2 text-xs font-semibold text-white cursor-pointer">Start Capture</button>
+              </div>
+              <video id="recVideo" controls class="hidden w-full rounded-xl border border-[var(--border-subtle)]"></video>
+            </div>`;
+          let rec = null;
+          document.getElementById("recBtn")?.addEventListener("click", async () => {
+            if (rec && rec.state === "recording") { rec.stop(); return; }
+            try {
+              const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+              const chunks = [];
+              rec = new MediaRecorder(stream);
+              rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+              rec.onstop = () => {
+                const v = document.getElementById("recVideo");
+                v.src = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+                v.classList.remove("hidden");
+                stream.getTracks().forEach((t) => t.stop());
+                document.getElementById("recBtn").textContent = "Start Capture";
+                document.getElementById("recState").textContent = "Clip Ready";
+              };
+              rec.start();
+              document.getElementById("recBtn").textContent = "Stop Recording";
+              document.getElementById("recState").textContent = "Recording...";
+            } catch {
+              document.getElementById("recState").textContent = "Screen capture cancelled or unsupported.";
+            }
+          });
+        } else if (toolId === "ai-extractor") {
+          modalBody.innerHTML = `
+            <div class="space-y-4">
+              <textarea id="extInput" rows="4" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-sm">Invoice #LN-8492 · Ocean Drive Media Lab · Date: Nov 27, 2026 · Total Due: $1,240.00 · Contact: deepikawikramaaracchi@gmail.com</textarea>
+              <button id="extBtn" type="button" class="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white cursor-pointer">Extract Structured Data</button>
+              <div id="extOut" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
+            </div>`;
+          const extract = () => {
+            const raw = document.getElementById("extInput").value;
+            const out = document.getElementById("extOut");
+            const pairs = [];
+            (raw.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g) || []).forEach((v) => pairs.push(["Email", v]));
+            (raw.match(/[$€£¥]\s?\d[\d,]*(?:\.\d{1,2})?/g) || []).forEach((v) => pairs.push(["Amount", v]));
+            (raw.match(/#[A-Z0-9-]+/gi) || []).forEach((v) => pairs.push(["Reference", v]));
+            (raw.match(/\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{1,2},?\s+\d{4}/gi) || []).forEach((v) => pairs.push(["Date", v]));
+            out.innerHTML = pairs.map(([k, v]) => `<div class="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3"><div class="text-[11px] text-[var(--text-muted)]">${k}</div><div class="text-xs font-semibold">${v}</div></div>`).join("");
+          };
+          extract();
+          document.getElementById("extBtn")?.addEventListener("click", extract);
+        }
+      }
+
+      document.querySelectorAll("[data-tool], [data-open-tool]").forEach((el) => {
+        el.addEventListener("click", () => {
+          openToolModal(el.getAttribute("data-tool") || el.getAttribute("data-open-tool"));
+        });
+      });
+
+      // Scroll Reveal
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) { e.target.classList.add("is-visible"); obs.unobserve(e.target); }
+        });
+      }, { threshold: 0.05 });
+      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+
+      // Interactive Cosmic Aurora Canvas Background
+      const canvas = document.getElementById("auroraCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d", { alpha: false });
+      if (!ctx) return;
+      let width = (canvas.width = window.innerWidth);
+      let height = (canvas.height = window.innerHeight);
+      const orbs = [
+        { rx: 0.2, ry: 0.2, r: 480, h: 186, p: 0, s: 0.008 },
+        { rx: 0.8, ry: 0.25, r: 520, h: 295, p: 1.5, s: -0.009 },
+        { rx: 0.5, ry: 0.8, r: 540, h: 245, p: 3.2, s: 0.007 },
+        { rx: 0.15, ry: 0.75, r: 460, h: 38, p: 4.8, s: -0.011 },
+        { rx: 0.85, ry: 0.75, r: 470, h: 155, p: 2.7, s: 0.01 },
+        { rx: 0.5, ry: 0.3, r: 450, h: 335, p: 5.5, s: -0.008 },
+      ];
+      const particles = [];
+      const ripples = [];
+      const HUES = [186, 295, 38, 245, 155, 335];
+      let hIdx = 0;
+      const spawn = (x, y, count) => {
+        for (let i = 0; i < count; i++) {
+          if (particles.length >= 160) particles.shift();
+          const a = Math.random() * Math.PI * 2;
+          const sp = Math.random() * 2 + 0.6;
+          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.3, r: 14, maxA: 0.55, a: 0.08, hue: HUES[hIdx++ % HUES.length], up: true });
+        }
+      };
+      window.addEventListener("resize", () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
+      window.addEventListener("mousemove", (e) => spawn(e.clientX, e.clientY, 2), { passive: true });
+      window.addEventListener("pointerdown", (e) => {
+        ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 130, a: 0.6, h: HUES[hIdx++ % HUES.length] });
+        spawn(e.clientX, e.clientY, 4);
+      }, { passive: true });
+      const draw = () => {
+        const isDark = document.documentElement.classList.contains("dark");
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
+        ctx.fillRect(0, 0, width, height);
+        ctx.globalCompositeOperation = isDark ? "screen" : "multiply";
+        for (const o of orbs) {
+          o.p += o.s;
+          const x = width * o.rx + Math.cos(o.p) * (width * 0.13);
+          const y = height * o.ry + Math.sin(o.p * 1.3) * (height * 0.13);
+          const g = ctx.createRadialGradient(x, y, 0, x, y, o.r);
+          g.addColorStop(0, isDark ? `hsla(${o.h},95%,62%,0.42)` : `hsla(${o.h},85%,70%,0.42)`);
+          g.addColorStop(0.5, isDark ? `hsla(${(o.h+24)%360},90%,52%,0.18)` : `hsla(${(o.h+24)%360},80%,76%,0.18)`);
+          g.addColorStop(1, "transparent");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(x, y, o.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalCompositeOperation = isDark ? "screen" : "source-over";
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += 4; rp.a -= 0.018;
+          if (rp.a <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
+          ctx.strokeStyle = `hsla(${rp.h},95%,${isDark ? 65 : 45}%,${rp.a})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.r += 0.4;
+          if (p.up) { p.a += 0.04; if (p.a >= p.maxA) p.up = false; } else { p.a -= 0.008; }
+          if (p.a <= 0) { particles.splice(i, 1); continue; }
+          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
+          g.addColorStop(0, `hsla(${p.hue},95%,${isDark ? 65 : 55}%,${p.a * 0.6})`);
+          g.addColorStop(1, "transparent");
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        requestAnimationFrame(draw);
+      };
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) draw();
+    })();
   </script>
 </body>
 </html>

@@ -17,11 +17,18 @@ import { Footer } from "./components/Footer";
 function readLegalRouteFromLocation(): LegalSection | null {
   const path = window.location.pathname.toLowerCase();
   const hash = window.location.hash.toLowerCase();
-  if (path === "/terms" || path === "/tos" || hash === "#terms" || hash === "#tos") {
+  if (
+    path === "/terms" ||
+    path === "/tos" ||
+    path === "/terms-of-use" ||
+    hash === "#terms" ||
+    hash === "#tos"
+  ) {
     return "terms";
   }
   if (
     path === "/privacy" ||
+    path === "/privacy-policy" ||
     path === "/legal" ||
     hash === "#privacy" ||
     hash === "#legal"

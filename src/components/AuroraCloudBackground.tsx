@@ -1,305 +1,525 @@
 import { useEffect, useRef } from "react";
 import { useTheme } from "../context/ThemeContext";
 
-export interface AuroraCloudConfig {
-  /** Custom hex/rgba colors for the layered aurora cloud & wisp elements */
-  colors?: {
-    primaryBlue: string;
-    skyBlue: string;
-    iceCyan: string;
-    periwinkleIndigo: string;
-    brightHighlight: string;
-  };
-  /** Base blur radius in pixels for the main cloud layer (default: 28 for crisp organic detail) */
-  blurPx?: number;
-  /** Mouse-follow inertia factor between 0.01 (very floaty) and 0.2 (snappy). Default: 0.06 */
-  smoothing?: number;
-  /** Overall layer opacity in light/dark mode (0 to 1). Default: 0.78 */
-  opacity?: number;
-  /** Ambient autonomous drift speed multiplier. Default: 1 */
-  driftSpeed?: number;
+interface AmbientOrb {
+  x: number;
+  y: number;
+  baseXRatio: number;
+  baseYRatio: number;
+  baseX: number;
+  baseY: number;
+  radius: number;
+  baseRadius: number;
+  hue: number;
+  baseHue: number;
+  hueSpeed: number;
+  fadePhase: number;
+  fadeSpeed: number;
+  minAlpha: number;
+  maxAlpha: number;
+  driftAngle: number;
+  driftSpeed: number;
+  driftRadiusX: number;
+  driftRadiusY: number;
 }
 
-const DEFAULT_COLORS = {
-  primaryBlue: "rgba(37, 99, 235, 0.34)", // Deep luminous cobalt blue
-  skyBlue: "rgba(56, 189, 248, 0.38)", // Crisp sky blue
-  iceCyan: "rgba(103, 232, 249, 0.34)", // Bright ice cyan
-  periwinkleIndigo: "rgba(129, 140, 248, 0.30)", // Periwinkle / indigo depth
-  brightHighlight: "rgba(186, 230, 253, 0.45)", // Crisp cloud crest highlight
-};
+interface InkParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  baseRadius: number;
+  hue: number;
+  alpha: number;
+  maxAlpha: number;
+  decay: number;
+  growth: number;
+  fadeIn: boolean;
+}
+
+interface RippleRing {
+  x: number;
+  y: number;
+  radius: number;
+  maxRadius: number;
+  hue: number;
+  alpha: number;
+}
+
+const PALETTE_HUES = [186, 295, 38, 245, 155, 335, 270, 210];
+const MAX_PARTICLES = 200;
 
 /**
- * High-detail, GPU-accelerated Gemini-inspired blue cloud & aurora mesh background.
- * Uses multi-depth atmospheric cloud folds, crisp silk wisps (reduced blur),
- * subtle caustic light bands, and smooth 60fps translate3d lerping without
- * obstructing pointer interactions.
+ * Interactive multi-hue cosmic aurora & fluid particle canvas background
+ * matching cflixai.vercel.app:
+ * - 8 drifting, breathing ambient gradient orbs (`screen` in dark, `multiply` in light)
+ * - Cursor-reactive luminous nebula ink trail + ambient idle shimmer
+ * - Expanding harmonic ripple rings on pointer interaction
  */
-export function AuroraCloudBackground({
-  colors = DEFAULT_COLORS,
-  blurPx = 28,
-  smoothing = 0.06,
-  opacity = 0.78,
-  driftSpeed = 1,
-}: AuroraCloudConfig) {
+export function AuroraCloudBackground() {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const { theme } = useTheme();
-
-  // Separate refs for multi-depth parallax across far clouds, mid ribbons, and crisp wisps
-  const farCloud1Ref = useRef<HTMLDivElement | null>(null);
-  const farCloud2Ref = useRef<HTMLDivElement | null>(null);
-  const midRibbon1Ref = useRef<HTMLDivElement | null>(null);
-  const midRibbon2Ref = useRef<HTMLDivElement | null>(null);
-  const crispWisp1Ref = useRef<HTMLDivElement | null>(null);
-  const crispWisp2Ref = useRef<HTMLDivElement | null>(null);
-  const dustLayerRef = useRef<HTMLDivElement | null>(null);
+  const themeRef = useRef(theme);
 
   useEffect(() => {
+    themeRef.current = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return;
+
     const prefersReducedMotion = window.matchMedia(
       "(prefers-reduced-motion: reduce)"
     ).matches;
 
-    const targetPointer = { x: 0, y: 0 };
-    const currentPointer = { x: 0, y: 0 };
+    let rafId = 0;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
 
-    const handlePointerMove = (e: PointerEvent) => {
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
-      targetPointer.x = (e.clientX / vw - 0.5) * 2;
-      targetPointer.y = (e.clientY / vh - 0.5) * 2;
+    const orbs: AmbientOrb[] = [
+      {
+        baseXRatio: 0.2,
+        baseYRatio: 0.2,
+        x: width * 0.2,
+        y: height * 0.2,
+        baseX: width * 0.2,
+        baseY: height * 0.2,
+        radius: 480,
+        baseRadius: 480,
+        hue: 186,
+        baseHue: 186,
+        hueSpeed: 0.06,
+        fadePhase: 0,
+        fadeSpeed: 0.015,
+        minAlpha: 0.15,
+        maxAlpha: 0.55,
+        driftAngle: 0,
+        driftSpeed: 0.008,
+        driftRadiusX: width * 0.12,
+        driftRadiusY: height * 0.1,
+      },
+      {
+        baseXRatio: 0.8,
+        baseYRatio: 0.25,
+        x: width * 0.8,
+        y: height * 0.25,
+        baseX: width * 0.8,
+        baseY: height * 0.25,
+        radius: 520,
+        baseRadius: 520,
+        hue: 295,
+        baseHue: 295,
+        hueSpeed: -0.05,
+        fadePhase: 1.5,
+        fadeSpeed: 0.012,
+        minAlpha: 0.12,
+        maxAlpha: 0.52,
+        driftAngle: 2.1,
+        driftSpeed: -0.009,
+        driftRadiusX: width * 0.14,
+        driftRadiusY: height * 0.12,
+      },
+      {
+        baseXRatio: 0.5,
+        baseYRatio: 0.8,
+        x: width * 0.5,
+        y: height * 0.8,
+        baseX: width * 0.5,
+        baseY: height * 0.8,
+        radius: 540,
+        baseRadius: 540,
+        hue: 245,
+        baseHue: 245,
+        hueSpeed: 0.07,
+        fadePhase: 3.2,
+        fadeSpeed: 0.014,
+        minAlpha: 0.18,
+        maxAlpha: 0.58,
+        driftAngle: 4.0,
+        driftSpeed: 0.007,
+        driftRadiusX: width * 0.16,
+        driftRadiusY: height * 0.14,
+      },
+      {
+        baseXRatio: 0.15,
+        baseYRatio: 0.75,
+        x: width * 0.15,
+        y: height * 0.75,
+        baseX: width * 0.15,
+        baseY: height * 0.75,
+        radius: 460,
+        baseRadius: 460,
+        hue: 38,
+        baseHue: 38,
+        hueSpeed: 0.04,
+        fadePhase: 4.8,
+        fadeSpeed: 0.016,
+        minAlpha: 0.1,
+        maxAlpha: 0.48,
+        driftAngle: 1.2,
+        driftSpeed: -0.011,
+        driftRadiusX: width * 0.1,
+        driftRadiusY: height * 0.15,
+      },
+      {
+        baseXRatio: 0.85,
+        baseYRatio: 0.75,
+        x: width * 0.85,
+        y: height * 0.75,
+        baseX: width * 0.85,
+        baseY: height * 0.75,
+        radius: 470,
+        baseRadius: 470,
+        hue: 155,
+        baseHue: 155,
+        hueSpeed: -0.06,
+        fadePhase: 2.7,
+        fadeSpeed: 0.013,
+        minAlpha: 0.12,
+        maxAlpha: 0.5,
+        driftAngle: 3.4,
+        driftSpeed: 0.01,
+        driftRadiusX: width * 0.13,
+        driftRadiusY: height * 0.11,
+      },
+      {
+        baseXRatio: 0.5,
+        baseYRatio: 0.3,
+        x: width * 0.5,
+        y: height * 0.3,
+        baseX: width * 0.5,
+        baseY: height * 0.3,
+        radius: 450,
+        baseRadius: 450,
+        hue: 335,
+        baseHue: 335,
+        hueSpeed: 0.08,
+        fadePhase: 5.5,
+        fadeSpeed: 0.017,
+        minAlpha: 0.14,
+        maxAlpha: 0.54,
+        driftAngle: 5.1,
+        driftSpeed: -0.008,
+        driftRadiusX: width * 0.15,
+        driftRadiusY: height * 0.13,
+      },
+      {
+        baseXRatio: 0.35,
+        baseYRatio: 0.55,
+        x: width * 0.35,
+        y: height * 0.55,
+        baseX: width * 0.35,
+        baseY: height * 0.55,
+        radius: 490,
+        baseRadius: 490,
+        hue: 270,
+        baseHue: 270,
+        hueSpeed: 0.05,
+        fadePhase: 0.9,
+        fadeSpeed: 0.011,
+        minAlpha: 0.16,
+        maxAlpha: 0.56,
+        driftAngle: 0.5,
+        driftSpeed: 0.012,
+        driftRadiusX: width * 0.11,
+        driftRadiusY: height * 0.16,
+      },
+      {
+        baseXRatio: 0.65,
+        baseYRatio: 0.5,
+        x: width * 0.65,
+        y: height * 0.5,
+        baseX: width * 0.65,
+        baseY: height * 0.5,
+        radius: 510,
+        baseRadius: 510,
+        hue: 210,
+        baseHue: 210,
+        hueSpeed: -0.04,
+        fadePhase: 3.9,
+        fadeSpeed: 0.015,
+        minAlpha: 0.15,
+        maxAlpha: 0.52,
+        driftAngle: 2.8,
+        driftSpeed: -0.009,
+        driftRadiusX: width * 0.14,
+        driftRadiusY: height * 0.12,
+      },
+    ];
+
+    const particles: InkParticle[] = [];
+    const ripples: RippleRing[] = [];
+    const pointer = {
+      x: width / 2,
+      y: height / 2,
+      px: width / 2,
+      py: height / 2,
+      vx: 0,
+      vy: 0,
+      lastMoveTime: Date.now(),
+    };
+    let paletteIndex = 0;
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+      for (const orb of orbs) {
+        orb.baseX = width * orb.baseXRatio;
+        orb.baseY = height * orb.baseYRatio;
+        orb.driftRadiusX = width * 0.13;
+        orb.driftRadiusY = height * 0.13;
+      }
+      if (prefersReducedMotion) {
+        renderFrame(false);
+      }
+    };
+
+    const spawnParticles = (x: number, y: number, speedScale = 1, count = 2) => {
+      for (let i = 0; i < count; i++) {
+        if (particles.length >= MAX_PARTICLES) {
+          particles.shift();
+        }
+        const angle = Math.random() * Math.PI * 2;
+        const speed = (Math.random() * 2.2 + 0.6) * speedScale;
+        const hue =
+          (PALETTE_HUES[paletteIndex++ % PALETTE_HUES.length] +
+            (Math.random() - 0.5) * 25 +
+            360) %
+          360;
+        const baseRadius = Math.random() * 32 + 18;
+        particles.push({
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 16,
+          vx: Math.cos(angle) * speed + pointer.vx * 0.1,
+          vy: Math.sin(angle) * speed + pointer.vy * 0.1 - 0.35,
+          radius: baseRadius * 0.4,
+          baseRadius,
+          hue,
+          alpha: 0.05,
+          maxAlpha: Math.random() * 0.35 + 0.45,
+          decay: Math.random() * 0.007 + 0.0035,
+          growth: Math.random() * 0.55 + 0.35,
+          fadeIn: true,
+        });
+      }
+    };
+
+    const spawnRipple = (x: number, y: number) => {
+      if (ripples.length >= 12) ripples.shift();
+      const hue = PALETTE_HUES[paletteIndex++ % PALETTE_HUES.length];
+      ripples.push({
+        x,
+        y,
+        radius: 8,
+        maxRadius: 110 + Math.random() * 70,
+        hue,
+        alpha: 0.65,
+      });
+    };
+
+    for (let i = 0; i < 30; i++) {
+      spawnParticles(Math.random() * width, Math.random() * height, 0.4, 1);
+    }
+
+    const handleMouseMove = (e: MouseEvent) => {
+      pointer.vx = e.clientX - pointer.px;
+      pointer.vy = e.clientY - pointer.py;
+      pointer.px = pointer.x;
+      pointer.py = pointer.y;
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.lastMoveTime = Date.now();
+
+      const speed = Math.hypot(pointer.vx, pointer.vy);
+      const count = Math.min(Math.floor(speed / 6) + 1, 5);
+      spawnParticles(pointer.x, pointer.y, 1.1, count);
     };
 
     const handleTouchMove = (e: TouchEvent) => {
-      if (!e.touches[0]) return;
-      const vw = window.innerWidth || 1;
-      const vh = window.innerHeight || 1;
-      targetPointer.x = (e.touches[0].clientX / vw - 0.5) * 2;
-      targetPointer.y = (e.touches[0].clientY / vh - 0.5) * 2;
+      const touch = e.touches[0];
+      if (!touch) return;
+      pointer.vx = touch.clientX - pointer.px;
+      pointer.vy = touch.clientY - pointer.py;
+      pointer.px = pointer.x;
+      pointer.py = pointer.y;
+      pointer.x = touch.clientX;
+      pointer.y = touch.clientY;
+      pointer.lastMoveTime = Date.now();
+      spawnParticles(pointer.x, pointer.y, 1.0, 2);
     };
 
-    const resetPointer = () => {
-      targetPointer.x = 0;
-      targetPointer.y = 0;
+    const handlePointerDown = (e: PointerEvent) => {
+      spawnRipple(e.clientX, e.clientY);
+      spawnParticles(e.clientX, e.clientY, 1.25, 4);
     };
 
-    if (!prefersReducedMotion) {
-      window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    const renderFrame = (advance = true) => {
+      const isDark = themeRef.current === "dark";
+
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.globalCompositeOperation = isDark ? "screen" : "multiply";
+
+      for (let i = 0; i < orbs.length; i++) {
+        const orb = orbs[i];
+        if (advance) {
+          orb.driftAngle += orb.driftSpeed;
+          orb.fadePhase += orb.fadeSpeed;
+        }
+        orb.x = orb.baseX + Math.cos(orb.driftAngle) * orb.driftRadiusX;
+        orb.y = orb.baseY + Math.sin(orb.driftAngle * 1.3) * orb.driftRadiusY;
+
+        const breath = (Math.sin(orb.fadePhase) + 1) * 0.5;
+        const alpha = orb.minAlpha + breath * (orb.maxAlpha - orb.minAlpha);
+        const radius = orb.baseRadius * (0.85 + breath * 0.35);
+        orb.hue = (orb.baseHue + Math.sin(orb.fadePhase * 0.4) * 20 + 360) % 360;
+
+        const grad = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, radius);
+        if (isDark) {
+          grad.addColorStop(0, `hsla(${orb.hue}, 95%, 62%, ${alpha})`);
+          grad.addColorStop(
+            0.35,
+            `hsla(${(orb.hue + 20) % 360}, 90%, 55%, ${alpha * 0.65})`
+          );
+          grad.addColorStop(
+            0.7,
+            `hsla(${(orb.hue + 40) % 360}, 85%, 48%, ${alpha * 0.25})`
+          );
+          grad.addColorStop(1, `hsla(${orb.hue}, 80%, 30%, 0)`);
+        } else {
+          grad.addColorStop(0, `hsla(${orb.hue}, 85%, 70%, ${alpha * 0.85})`);
+          grad.addColorStop(
+            0.4,
+            `hsla(${(orb.hue + 20) % 360}, 80%, 75%, ${alpha * 0.45})`
+          );
+          grad.addColorStop(
+            0.75,
+            `hsla(${(orb.hue + 40) % 360}, 75%, 82%, ${alpha * 0.15})`
+          );
+          grad.addColorStop(1, `hsla(${orb.hue}, 70%, 90%, 0)`);
+        }
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(orb.x, orb.y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.globalCompositeOperation = isDark ? "screen" : "source-over";
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        const ring = ripples[i];
+        if (advance) {
+          ring.radius += (ring.maxRadius - ring.radius) * 0.08 + 2;
+          ring.alpha -= 0.016;
+        }
+        if (ring.alpha <= 0 || ring.radius >= ring.maxRadius) {
+          ripples.splice(i, 1);
+          continue;
+        }
+        ctx.strokeStyle = `hsla(${ring.hue}, 95%, ${isDark ? 65 : 45}%, ${ring.alpha * 0.75})`;
+        ctx.lineWidth = Math.max(1, 4 * (1 - ring.radius / ring.maxRadius));
+        ctx.beginPath();
+        ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      if (advance && Date.now() - pointer.lastMoveTime > 300 && Math.random() < 0.35) {
+        spawnParticles(
+          Math.random() * width,
+          height * 0.5 + Math.random() * (height * 0.5),
+          0.6,
+          1
+        );
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        if (advance) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vx *= 0.985;
+          p.vy *= 0.985;
+          p.radius += p.growth;
+          if (p.fadeIn) {
+            p.alpha += 0.04;
+            if (p.alpha >= p.maxAlpha) {
+              p.alpha = p.maxAlpha;
+              p.fadeIn = false;
+            }
+          } else {
+            p.alpha -= p.decay;
+          }
+        }
+        if (p.alpha <= 0 || p.radius > 180) {
+          particles.splice(i, 1);
+          continue;
+        }
+
+        const pGrad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
+        const coreAlpha = Math.max(0, p.alpha * (isDark ? 0.75 : 0.6));
+        const midAlpha = Math.max(0, p.alpha * (isDark ? 0.3 : 0.22));
+        pGrad.addColorStop(
+          0,
+          `hsla(${p.hue}, 95%, ${isDark ? 65 : 55}%, ${coreAlpha})`
+        );
+        pGrad.addColorStop(
+          0.4,
+          `hsla(${(p.hue + 15) % 360}, 90%, ${isDark ? 60 : 50}%, ${midAlpha})`
+        );
+        pGrad.addColorStop(
+          0.8,
+          `hsla(${(p.hue + 30) % 360}, 85%, ${isDark ? 55 : 45}%, ${midAlpha * 0.3})`
+        );
+        pGrad.addColorStop(1, `hsla(${(p.hue + 45) % 360}, 80%, 50%, 0)`);
+
+        ctx.fillStyle = pGrad;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+
+    if (prefersReducedMotion) {
+      renderFrame(false);
+    } else {
+      window.addEventListener("mousemove", handleMouseMove, { passive: true });
       window.addEventListener("touchmove", handleTouchMove, { passive: true });
-      window.addEventListener("pointerleave", resetPointer, { passive: true });
+      window.addEventListener("pointerdown", handlePointerDown, { passive: true });
+
+      const loop = () => {
+        renderFrame(true);
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
     }
-
-    let rafId = 0;
-    const startTime = performance.now();
-
-    const animate = (now: number) => {
-      const t = ((now - startTime) / 1000) * driftSpeed;
-
-      currentPointer.x += (targetPointer.x - currentPointer.x) * smoothing;
-      currentPointer.y += (targetPointer.y - currentPointer.y) * smoothing;
-
-      const px = currentPointer.x;
-      const py = currentPointer.y;
-
-      // Far cloud layer (slowest inertia)
-      if (farCloud1Ref.current) {
-        const x = Math.sin(t * 0.28) * 32 + px * 36;
-        const y = Math.cos(t * 0.23) * 24 + py * 28;
-        farCloud1Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-      }
-
-      if (farCloud2Ref.current) {
-        const x = Math.cos(t * 0.25 + 1.2) * 38 - px * 42;
-        const y = Math.sin(t * 0.31) * 26 + py * 34;
-        farCloud2Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-      }
-
-      // Mid aurora ribbon folds (medium inertia + subtle rotation)
-      if (midRibbon1Ref.current) {
-        const x = Math.sin(t * 0.36 + 0.6) * 44 + px * 68;
-        const y = Math.cos(t * 0.29 + 1.5) * 30 - py * 48;
-        const rot = -14 + Math.sin(t * 0.18) * 3 + px * 2.5;
-        midRibbon1Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-      }
-
-      if (midRibbon2Ref.current) {
-        const x = Math.cos(t * 0.33 + 2.1) * 46 - px * 62;
-        const y = Math.sin(t * 0.26 + 0.8) * 34 - py * 52;
-        const rot = 16 + Math.cos(t * 0.21) * 3 - px * 2.5;
-        midRibbon2Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-      }
-
-      // Crisp foreground light wisps (fastest pointer parallax for tactile depth)
-      if (crispWisp1Ref.current) {
-        const x = Math.sin(t * 0.42 + 1.9) * 52 + px * 95;
-        const y = Math.cos(t * 0.38 + 0.4) * 32 + py * 74;
-        const rot = -8 + px * 4;
-        crispWisp1Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-      }
-
-      if (crispWisp2Ref.current) {
-        const x = Math.cos(t * 0.39 + 0.5) * 48 - px * 88;
-        const y = Math.sin(t * 0.44 + 2.3) * 36 + py * 66;
-        const rot = 11 - py * 3.5;
-        crispWisp2Ref.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotate(${rot.toFixed(2)}deg)`;
-      }
-
-      // Fine atmospheric bokeh/caustic layer
-      if (dustLayerRef.current) {
-        const x = Math.sin(t * 0.19) * 18 + px * 54;
-        const y = Math.cos(t * 0.22) * 16 + py * 44;
-        dustLayerRef.current.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
-      }
-
-      if (!prefersReducedMotion) {
-        rafId = requestAnimationFrame(animate);
-      }
-    };
-
-    rafId = requestAnimationFrame(animate);
 
     return () => {
       cancelAnimationFrame(rafId);
-      window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("touchmove", handleTouchMove);
-      window.removeEventListener("pointerleave", resetPointer);
+      window.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [smoothing, driftSpeed]);
-
-  const resolvedOpacity = theme === "dark" ? opacity * 0.72 : opacity;
-  const secondaryBlurPx = Math.max(8, Math.round(blurPx * 0.45));
+  }, []);
 
   return (
-    <div
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
-      style={{ opacity: resolvedOpacity }}
-    >
-      {/* Layer 1: Primary Cloud Folds with Reduced Blur for Defined Contours */}
-      <div
-        className="absolute inset-0"
-        style={{
-          filter: `blur(${blurPx}px)`,
-          willChange: "transform",
-        }}
-      >
-        {/* Sculpted Cobalt & Sky Cloud Mass — Top Left */}
-        <div
-          ref={farCloud1Ref}
-          className="absolute -top-[10%] -left-[6%] h-[46vw] w-[58vw] min-h-[320px] min-w-[380px] max-h-[600px] max-w-[760px]"
-          style={{
-            borderRadius: "42% 58% 63% 37% / 44% 39% 61% 56%",
-            background: `radial-gradient(ellipse at 42% 42%, ${colors.brightHighlight} 0%, ${colors.skyBlue} 32%, ${colors.primaryBlue} 58%, transparent 76%)`,
-            willChange: "transform",
-          }}
-        />
-
-        {/* Sculpted Ice Cyan & Periwinkle Cloud Mass — Top Right */}
-        <div
-          ref={farCloud2Ref}
-          className="absolute -top-[8%] -right-[8%] h-[44vw] w-[54vw] min-h-[300px] min-w-[340px] max-h-[580px] max-w-[720px]"
-          style={{
-            borderRadius: "61% 39% 46% 54% / 51% 62% 38% 49%",
-            background: `radial-gradient(ellipse at 54% 44%, ${colors.iceCyan} 0%, ${colors.skyBlue} 36%, ${colors.periwinkleIndigo} 64%, transparent 78%)`,
-            willChange: "transform",
-          }}
-        />
-
-        {/* Sweeping Aurora Ribbon Fold — Upper Mid */}
-        <div
-          ref={midRibbon1Ref}
-          className="absolute top-[18%] left-[12%] h-[24vw] w-[76vw] min-h-[180px] max-h-[340px]"
-          style={{
-            borderRadius: "50% 50% 45% 55% / 65% 35% 65% 35%",
-            background: `linear-gradient(105deg, transparent 5%, ${colors.primaryBlue} 24%, ${colors.iceCyan} 50%, ${colors.periwinkleIndigo} 74%, transparent 94%)`,
-            willChange: "transform",
-          }}
-        />
-
-        {/* Sweeping Aurora Ribbon Fold — Lower Horizon */}
-        <div
-          ref={midRibbon2Ref}
-          className="absolute -bottom-[10%] left-[8%] h-[28vw] w-[84vw] min-h-[200px] max-h-[380px]"
-          style={{
-            borderRadius: "48% 52% 58% 42% / 40% 60% 40% 60%",
-            background: `linear-gradient(125deg, transparent 8%, ${colors.periwinkleIndigo} 28%, ${colors.skyBlue} 54%, ${colors.iceCyan} 76%, transparent 95%)`,
-            willChange: "transform",
-          }}
-        />
-      </div>
-
-      {/* Layer 2: Crisp Luminous Wisps & Silk Ridges (Low Blur for Rich Visual Detail) */}
-      <div
-        className="absolute inset-0"
-        style={{
-          filter: `blur(${secondaryBlurPx}px)`,
-          willChange: "transform",
-        }}
-      >
-        <div
-          ref={crispWisp1Ref}
-          className="absolute top-[16%] left-[18%] h-[180px] w-[64vw] max-w-[820px] opacity-80 dark:opacity-65"
-          style={{
-            borderRadius: "9999px",
-            background: `linear-gradient(95deg, transparent 0%, rgba(186, 230, 253, 0.45) 26%, rgba(56, 189, 248, 0.48) 52%, rgba(129, 140, 248, 0.34) 78%, transparent 100%)`,
-            boxShadow: "0 0 28px rgba(56, 189, 248, 0.22)",
-            willChange: "transform",
-          }}
-        />
-
-        <div
-          ref={crispWisp2Ref}
-          className="absolute bottom-[22%] right-[10%] h-[150px] w-[58vw] max-w-[740px] opacity-75 dark:opacity-60"
-          style={{
-            borderRadius: "9999px",
-            background: `linear-gradient(82deg, transparent 0%, rgba(103, 232, 249, 0.36) 28%, rgba(59, 130, 246, 0.40) 56%, rgba(199, 210, 254, 0.35) 82%, transparent 100%)`,
-            boxShadow: "0 0 24px rgba(96, 165, 250, 0.18)",
-            willChange: "transform",
-          }}
-        />
-      </div>
-
-      {/* Layer 3: Subtle Atmospheric Caustic Rings & Soft Bokeh Motes (Unblurred Crisp Detail) */}
-      <div
-        ref={dustLayerRef}
-        className="absolute inset-0 opacity-70 dark:opacity-45"
-        style={{ willChange: "transform" }}
-      >
-        {/* Subtle crisp aurora arc rings */}
-        <div
-          className="absolute top-[8%] left-[26%] h-[420px] w-[680px] rounded-full border border-sky-400/20 dark:border-sky-300/15"
-          style={{
-            transform: "rotate(-12deg)",
-            boxShadow: "inset 0 0 40px rgba(56, 189, 248, 0.08)",
-          }}
-        />
-        <div
-          className="absolute bottom-[12%] right-[18%] h-[360px] w-[580px] rounded-full border border-indigo-400/20 dark:border-indigo-300/15"
-          style={{
-            transform: "rotate(14deg)",
-            boxShadow: "inset 0 0 36px rgba(129, 140, 248, 0.08)",
-          }}
-        />
-
-        {/* Soft luminous sky particles */}
-        <span
-          className="absolute top-[22%] left-[14%] h-2.5 w-2.5 rounded-full bg-sky-300/60"
-          style={{ boxShadow: "0 0 12px rgba(56, 189, 248, 0.65)" }}
-        />
-        <span
-          className="absolute top-[34%] right-[22%] h-2 w-2 rounded-full bg-cyan-200/70"
-          style={{ boxShadow: "0 0 10px rgba(103, 232, 249, 0.7)" }}
-        />
-        <span
-          className="absolute top-[58%] left-[32%] h-3 w-3 rounded-full bg-blue-300/50"
-          style={{ boxShadow: "0 0 14px rgba(96, 165, 250, 0.6)" }}
-        />
-        <span
-          className="absolute bottom-[28%] right-[34%] h-2 w-2 rounded-full bg-indigo-300/55"
-          style={{ boxShadow: "0 0 12px rgba(129, 140, 248, 0.6)" }}
-        />
-        <span
-          className="absolute top-[16%] right-[42%] h-1.5 w-1.5 rounded-full bg-sky-200/80"
-          style={{ boxShadow: "0 0 8px rgba(186, 230, 253, 0.8)" }}
-        />
-      </div>
-    </div>
+      className="fixed inset-0 pointer-events-none z-0 w-full h-full will-change-transform transition-colors duration-500"
+      style={{
+        backgroundColor: theme === "dark" ? "#030712" : "#f8fafc",
+      }}
+    />
   );
 }

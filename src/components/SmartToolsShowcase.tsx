@@ -149,7 +149,7 @@ export function SmartToolsShowcase({
         <div
           role="tablist"
           aria-label="Filter smart tools"
-          className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-1 shadow-xs"
+          className="liquid-glass-subtle inline-flex flex-wrap items-center gap-1 rounded-xl border p-1"
         >
           {categories.map((cat) => {
             const isActive = activeFilter === cat;
@@ -217,7 +217,7 @@ export function SmartToolsShowcase({
                 y: { duration: 0.35, delay: index * 0.04, ease: [0.16, 1, 0.3, 1] },
               }}
               whileHover={{ y: -4 }}
-              className={`vice-gradient-border group relative flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] bg-gradient-to-br ${tool.accentGradient} p-6 text-left shadow-xs transition-shadow duration-200 hover:shadow-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF2A85] ${span}`}
+              className={`vice-gradient-border liquid-glass group relative flex flex-col justify-between rounded-2xl border bg-gradient-to-br ${tool.accentGradient} p-6 text-left cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF2A85] ${span}`}
             >
               <div>
                 <div className="flex items-center justify-between gap-4">

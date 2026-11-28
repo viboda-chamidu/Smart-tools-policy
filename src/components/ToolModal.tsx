@@ -95,7 +95,7 @@ export function ToolModal({ toolId, onClose }: ToolModalProps) {
             transition={{
               layout: { type: "spring", stiffness: 320, damping: 30, mass: 0.85 },
             }}
-            className="vice-gradient-border pointer-events-auto relative w-full max-w-2xl overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-2xl"
+            className="vice-gradient-border liquid-glass pointer-events-auto relative w-full max-w-2xl overflow-hidden rounded-2xl border text-[var(--text-primary)]"
           >
             <div className="flex items-start justify-between gap-4 border-b border-[var(--border-subtle)] px-6 py-5">
               <div>

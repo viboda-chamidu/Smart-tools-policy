@@ -36,7 +36,7 @@ import {
 
 const SAMPLE_URLS = [
   { label: "Vimeo 4K", url: "https://vimeo.com/1084537" },
-  { label: "YouTube Clip", url: "https://www.youtube.com/watch?v=5Clwtomcpcg" },
+  { label: "YouTube Clip", url: "https://www.youtube.com/watch?v=jNQXAC9IVRw" },
   {
     label: "Wikimedia Video",
     url: "https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm",
@@ -122,10 +122,16 @@ export function YtDlpDownloader() {
     try {
       const data = await fetchMediaMetadata(urlToFetch, credentials);
       setMetadata(data);
+      if (data.authRequired && !hasActiveCredentials) {
+        setSettingsOpen(true);
+      }
     } catch (err: unknown) {
-      setFetchError(
-        err instanceof Error ? err.message : "Could not inspect media URL."
-      );
+      const msg =
+        err instanceof Error ? err.message : "Could not inspect media URL.";
+      setFetchError(msg);
+      if (/cookie|session|restricted/i.test(msg)) {
+        setSettingsOpen(true);
+      }
     } finally {
       setFetching(false);
     }
@@ -153,7 +159,11 @@ export function YtDlpDownloader() {
       );
     } catch (err: unknown) {
       if ((err as Error).message !== "Download cancelled") {
-        setFetchError(err instanceof Error ? err.message : "Download failed.");
+        const msg = err instanceof Error ? err.message : "Download failed.";
+        setFetchError(msg);
+        if (/cookie|session|restricted|403/i.test(msg)) {
+          setSettingsOpen(true);
+        }
       }
       setProgress(null);
     } finally {
@@ -221,7 +231,7 @@ export function YtDlpDownloader() {
   return (
     <section
       id="downloader"
-      className="border-y border-[var(--border-subtle)] bg-[var(--bg-glass)] py-20 backdrop-blur-[2px] transition-colors duration-200"
+      className="border-y border-[var(--border-subtle)] bg-transparent py-20 transition-colors duration-200"
     >
       <div className="mx-auto max-w-[1200px] px-6">
         <motion.div
@@ -257,7 +267,7 @@ export function YtDlpDownloader() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.15 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="vice-gradient-border mt-10 rounded-3xl border border-[var(--border-subtle)] glass-surface p-6 shadow-[var(--shadow-card)] sm:p-8"
+          className="vice-gradient-border mt-10 rounded-3xl border liquid-glass p-6 sm:p-8"
         >
           {/* URL Input Bar */}
           <form
@@ -335,7 +345,7 @@ export function YtDlpDownloader() {
 
           {/* Dedicated Credentials & Cookies Settings Panel */}
           {settingsOpen && (
-            <div className="mt-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4 sm:p-5 space-y-4">
+            <div className="mt-4 rounded-2xl border liquid-glass-subtle p-4 sm:p-5 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex items-start gap-2.5">
                   <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
@@ -504,8 +514,8 @@ export function YtDlpDownloader() {
                           }
                           className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 cursor-pointer ${
                             selected
-                              ? "border-[#FF2A85] bg-pink-50/40 dark:bg-pink-950/30 shadow-xs"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]"
+                              ? "border-[#FF2A85] bg-pink-500/15 dark:bg-pink-500/20 backdrop-blur-md shadow-xs"
+                              : "liquid-glass-subtle"
                           }`}
                         >
                           <div className="flex items-center justify-between gap-2">
@@ -565,8 +575,8 @@ export function YtDlpDownloader() {
                           onClick={() => toggleFlag(item.key)}
                           className={`flex items-center justify-between rounded-xl border px-3.5 py-3 text-left transition-colors cursor-pointer ${
                             checked
-                              ? "border-[#0284C7] bg-sky-50/50 dark:bg-sky-950/35"
-                              : "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] hover:bg-[var(--bg-surface)]"
+                              ? "border-[#0284C7] bg-sky-500/15 dark:bg-sky-500/20 backdrop-blur-md"
+                              : "liquid-glass-subtle"
                           }`}
                         >
                           <div>
@@ -592,7 +602,7 @@ export function YtDlpDownloader() {
                   </div>
 
                   {/* Unified Trigger to Cookies & Settings Panel */}
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border liquid-glass-subtle p-3.5">
                     <div className="flex items-start gap-2.5">
                       <KeyRound className="mt-0.5 h-4 w-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" />
                       <div>
@@ -620,7 +630,7 @@ export function YtDlpDownloader() {
               )}
 
               {/* Active Output Summary Card */}
-              <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-4">
+              <div className="rounded-2xl border liquid-glass-subtle p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-[var(--text-primary)]">
                     Selected Export Profile
@@ -645,7 +655,7 @@ export function YtDlpDownloader() {
             </div>
 
             {/* Right 5 Cols: Live Metadata Preview & Download Progress */}
-            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-5">
+            <div className="lg:col-span-5 flex flex-col justify-between rounded-2xl border liquid-glass-subtle p-5">
               {metadata ? (
                 <div className="space-y-4">
                   {/* Thumbnail with Fallback Container */}
@@ -713,7 +723,7 @@ export function YtDlpDownloader() {
 
                   {/* Real-Time Progress State */}
                   {progress && (
-                    <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-3.5">
+                    <div className="space-y-2 rounded-xl border liquid-glass-subtle p-3.5">
                       <div className="flex items-center justify-between text-xs font-semibold text-[var(--text-primary)] tabular-nums">
                         <span className="capitalize">
                           {progress.stage === "complete"

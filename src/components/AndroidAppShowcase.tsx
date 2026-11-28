@@ -183,8 +183,8 @@ export function AndroidAppShowcase() {
                   )}
                 </div>
 
-                {/* Desktop-Only Frosted Glass Auto-Generated QR Card */}
-                <div className="hidden md:flex items-center gap-4 rounded-3xl border border-[var(--border-subtle)] glass-surface p-3.5 shadow-[var(--shadow-card)]">
+                {/* Desktop-Only Liquid Glass Auto-Generated QR Card */}
+                <div className="liquid-glass hidden md:flex items-center gap-4 rounded-3xl border p-3.5">
                   <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner">
                     {qrSvg ? (
                       <div
@@ -286,7 +286,7 @@ export function AndroidAppShowcase() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
-              className="group md:col-span-4 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+              className="liquid-glass group md:col-span-4 rounded-[24px] border p-7"
             >
               <MicrophoneWaveIcon className="h-14 w-14" />
               <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
@@ -305,7 +305,7 @@ export function AndroidAppShowcase() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
-              className="group md:col-span-2 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+              className="liquid-glass group md:col-span-2 rounded-[24px] border p-7"
             >
               <CameraApertureIcon className="h-14 w-14" />
               <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
@@ -324,7 +324,7 @@ export function AndroidAppShowcase() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
-              className="group md:col-span-3 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+              className="liquid-glass group md:col-span-3 rounded-[24px] border p-7"
             >
               <FilesStorageIcon className="h-14 w-14" />
               <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
@@ -343,7 +343,7 @@ export function AndroidAppShowcase() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
-              className="group md:col-span-3 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)]"
+              className="liquid-glass group md:col-span-3 rounded-[24px] border p-7"
             >
               <SensorsGyroIcon className="h-14 w-14" />
               <h3 className="mt-5 font-display-vice text-2xl font-bold text-[var(--text-primary)]">
@@ -362,7 +362,7 @@ export function AndroidAppShowcase() {
               viewport={{ once: true, amount: 0.15 }}
               transition={{ duration: 0.44, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -3 }}
-              className="group md:col-span-6 flex flex-col gap-5 rounded-[24px] border border-[var(--border-subtle)] glass-surface p-7 shadow-xs transition-shadow duration-200 hover:shadow-[var(--shadow-card)] sm:flex-row sm:items-center sm:justify-between"
+              className="liquid-glass group md:col-span-6 flex flex-col gap-5 rounded-[24px] border p-7 sm:flex-row sm:items-center sm:justify-between"
             >
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <PrivacyShieldIcon className="h-14 w-14 shrink-0" />
@@ -381,7 +381,7 @@ export function AndroidAppShowcase() {
                 href="/landing.html"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
+                className="liquid-glass-subtle inline-flex shrink-0 items-center justify-center rounded-xl border px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)]"
               >
                 Open Standalone Page
               </a>
@@ -397,7 +397,7 @@ export function AndroidAppShowcase() {
         transition={{ duration: 0.45, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
         className="fixed inset-x-4 bottom-4 z-30 md:hidden"
       >
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] glass-surface px-4 py-2.5 shadow-xl">
+        <div className="liquid-glass flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5">
           <div className="min-w-0">
             <p className="truncate text-xs font-bold text-[var(--text-primary)]">
               {ANDROID_APP_CONFIG.appName}

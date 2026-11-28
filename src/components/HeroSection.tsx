@@ -186,15 +186,15 @@ export function HeroSection({
             style={{ perspective: "1200px" }}
           >
             <div
-              className="animate-float-device w-full max-w-[520px] rounded-[28px] border border-[var(--border-subtle)] glass-surface p-3 shadow-[var(--shadow-card)] transition-transform duration-200 ease-out"
+              className="animate-float-device liquid-glass w-full max-w-[520px] rounded-[28px] border p-3 transition-transform duration-200 ease-out"
               style={{
                 transform: `rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
               }}
             >
               {/* Inner Device Frame */}
-              <div className="overflow-hidden rounded-[20px] border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)]">
+              <div className="overflow-hidden rounded-[20px] border border-[var(--border-subtle)] bg-transparent">
                 {/* Top App Shell Bar */}
-                <div className="flex items-center justify-between border-b border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3">
+                <div className="liquid-glass-subtle flex items-center justify-between border-b px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[#FF2A85]" />
                     <span className="h-2.5 w-2.5 rounded-full bg-[#FF9E00]" />
@@ -231,13 +231,13 @@ export function HeroSection({
                 </div>
 
                 {/* Interactive Quick-Launch Tiles inside Device Mockup */}
-                <div className="grid grid-cols-2 gap-2.5 bg-[var(--bg-surface)] p-4">
+                <div className="grid grid-cols-2 gap-2.5 p-4">
                   <button
                     type="button"
                     onClick={() => onQuickLaunchTool("qr-studio")}
-                    className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-left transition-all duration-150 hover:border-[#00B4D8]/60 hover:bg-[var(--bg-surface)] cursor-pointer"
+                    className="liquid-glass-subtle group flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:border-[#00B4D8]/60 cursor-pointer"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50 text-[#0284C7] dark:bg-sky-950/70 dark:text-sky-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-sky-50/80 text-[#0284C7] dark:bg-sky-950/70 dark:text-sky-300">
                       <QrCode className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -252,9 +252,9 @@ export function HeroSection({
 
                   <a
                     href="#downloader"
-                    className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-left transition-all duration-150 hover:border-[#FF2A85]/60 hover:bg-[var(--bg-surface)]"
+                    className="liquid-glass-subtle group flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:border-[#FF2A85]/60"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-50 text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-50/80 text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300">
                       <Video className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -270,9 +270,9 @@ export function HeroSection({
                   <button
                     type="button"
                     onClick={onOpenBrowser}
-                    className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-left transition-all duration-150 hover:border-[#7C3AED]/60 hover:bg-[var(--bg-surface)] cursor-pointer"
+                    className="liquid-glass-subtle group flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:border-[#7C3AED]/60 cursor-pointer"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50/80 text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300">
                       <Compass className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -288,9 +288,9 @@ export function HeroSection({
                   <button
                     type="button"
                     onClick={() => onQuickLaunchTool("image-compressor")}
-                    className="group flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-left transition-all duration-150 hover:border-[#FF9E00]/60 hover:bg-[var(--bg-surface)] cursor-pointer"
+                    className="liquid-glass-subtle group flex items-center gap-3 rounded-xl border p-3 text-left transition-all duration-150 hover:border-[#FF9E00]/60 cursor-pointer"
                   >
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50/80 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300">
                       <SlidersHorizontal className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
@@ -305,7 +305,7 @@ export function HeroSection({
                 </div>
 
                 {/* Bottom Action Hint inside Mockup */}
-                <div className="flex items-center justify-between border-t border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
+                <div className="liquid-glass-subtle flex items-center justify-between border-t px-4 py-2.5 text-[11px] text-[var(--text-muted)]">
                   <span className="flex items-center gap-1.5">
                     <FileText className="h-3.5 w-3.5" />
                     6+ Instant Browser Utilities
