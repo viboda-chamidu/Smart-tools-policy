@@ -32,8 +32,13 @@ export const LEGAL_INFO = {
   packageId: "com.android.smarttools",
   developerName: "incgo",
   effectiveDate: "November 27, 2026",
-  contactEmail: "deepikawikramaaracchi@gmail.com",
+  contactEmail: "vibodachamiduyt@gmail.com",
 };
+
+function openGmailContact() {
+  const addr = ["vibodachamiduyt", "gmail.com"].join("@") || LEGAL_INFO.contactEmail;
+  window.location.href = `mailto:${addr}`;
+}
 
 const APPLE_EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
@@ -358,13 +363,15 @@ export function LegalPage({
                   </span>
                 </div>
                 <div className="pt-1">
-                  <a
-                    href={`mailto:${LEGAL_INFO.contactEmail}`}
-                    className="inline-flex items-center gap-1.5 font-medium text-[#0284C7] dark:text-[#38BDF8] hover:underline break-all"
+                  <button
+                    type="button"
+                    onClick={openGmailContact}
+                    aria-label="Contact developer via Gmail"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-colors hover:bg-[var(--bg-surface-muted)] cursor-pointer whitespace-nowrap"
                   >
-                    <Mail className="h-3 w-3 shrink-0" />
-                    {LEGAL_INFO.contactEmail}
-                  </a>
+                    <Mail className="h-3.5 w-3.5 text-[#EA4335]" />
+                    <span>Gmail</span>
+                  </button>
                 </div>
               </div>
             </div>
@@ -762,15 +769,17 @@ export function LegalPage({
                       If you have questions about this Privacy Policy or data practices,
                       contact the developer at:
                     </p>
-                    <p className="text-[14px] font-semibold text-[var(--text-primary)]">
-                      Email:{" "}
-                      <a
-                        href={`mailto:${LEGAL_INFO.contactEmail}`}
-                        className="text-[#0284C7] dark:text-[#38BDF8] hover:underline"
+                    <div className="pt-1">
+                      <button
+                        type="button"
+                        onClick={openGmailContact}
+                        aria-label="Contact developer via Gmail"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-muted)] cursor-pointer whitespace-nowrap"
                       >
-                        {LEGAL_INFO.contactEmail}
-                      </a>
-                    </p>
+                        <Mail className="h-3.5 w-3.5 text-[#EA4335]" />
+                        <span>Gmail</span>
+                      </button>
+                    </div>
                   </motion.div>
                 </div>
               </div>
@@ -921,15 +930,19 @@ export function LegalPage({
                       5. Contact
                     </h4>
                     <p className="text-[14px] leading-[1.65] text-[var(--text-secondary)]">
-                      Questions? Email{" "}
-                      <a
-                        href={`mailto:${LEGAL_INFO.contactEmail}`}
-                        className="font-semibold text-[#0284C7] dark:text-[#38BDF8] hover:underline break-all"
-                      >
-                        {LEGAL_INFO.contactEmail}
-                      </a>
-                      .
+                      Questions? Contact the developer directly:
                     </p>
+                    <div>
+                      <button
+                        type="button"
+                        onClick={openGmailContact}
+                        aria-label="Contact developer via Gmail"
+                        className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-2xs transition-all duration-150 hover:-translate-y-0.5 hover:bg-[var(--bg-surface-muted)] cursor-pointer whitespace-nowrap"
+                      >
+                        <Mail className="h-3.5 w-3.5 text-[#EA4335]" />
+                        <span>Gmail</span>
+                      </button>
+                    </div>
                   </motion.article>
                 </div>
               </div>

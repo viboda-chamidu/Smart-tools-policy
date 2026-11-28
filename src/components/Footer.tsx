@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowUp, Check, Download, Smartphone } from "lucide-react";
+import { ArrowUp, Check, Download, Mail, Smartphone } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 import type { LegalSection } from "./LegalPage";
 
@@ -194,6 +194,18 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
             >
               Terms of Use
             </a>
+            <button
+              type="button"
+              onClick={() => {
+                const addr = ["vibodachamiduyt", "gmail.com"].join("@");
+                window.location.href = `mailto:${addr}`;
+              }}
+              aria-label="Contact developer via Gmail"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer whitespace-nowrap"
+            >
+              <Mail className="h-3.5 w-3.5 text-[#EA4335]" />
+              <span>Gmail</span>
+            </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-5">

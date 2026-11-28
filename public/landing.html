@@ -632,7 +632,10 @@
           <a href="privacy-policy.html" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">Privacy Policy</a>
           <a href="terms.html" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">Terms of Use</a>
           <span aria-hidden="true">·</span>
-          <a href="mailto:deepikawikramaaracchi@gmail.com" class="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:underline">deepikawikramaaracchi@gmail.com</a>
+          <button type="button" data-gmail-contact aria-label="Contact developer via Gmail" class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)] cursor-pointer whitespace-nowrap">
+            <svg viewBox="0 0 24 24" class="h-3.5 w-3.5 text-[#EA4335]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Gmail</span>
+          </button>
         </div>
 
         <div class="flex items-center gap-5">
@@ -670,6 +673,12 @@
 
   <script>
     (function () {
+      document.querySelectorAll("[data-gmail-contact]").forEach((el) => {
+        el.addEventListener("click", () => {
+          const addr = ["vibodachamiduyt", "gmail.com"].join("@");
+          window.location.href = "mailto:" + addr;
+        });
+      });
       // Theme Toggle
       const themeBtn = document.getElementById("themeToggleBtn");
       const themeIcon = document.getElementById("themeIcon");
@@ -998,7 +1007,7 @@
         } else if (toolId === "ai-extractor") {
           modalBody.innerHTML = `
             <div class="space-y-4">
-              <textarea id="extInput" rows="4" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-sm">Invoice #LN-8492 · Ocean Drive Media Lab · Date: Nov 27, 2026 · Total Due: $1,240.00 · Contact: deepikawikramaaracchi@gmail.com</textarea>
+              <textarea id="extInput" rows="4" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3 text-sm">Invoice #LN-8492 · Ocean Drive Media Lab · Date: Nov 27, 2026 · Total Due: $1,240.00 · Contact: billing@oceandrive.studio</textarea>
               <button id="extBtn" type="button" class="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white cursor-pointer">Extract Structured Data</button>
               <div id="extOut" class="grid grid-cols-1 gap-2 sm:grid-cols-2"></div>
             </div>`;
