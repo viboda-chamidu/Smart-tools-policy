@@ -246,11 +246,12 @@ export function YtDlpDownloader() {
               02. 4K Media Studio
             </p>
             <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
-              4K video &amp; lossless audio extraction
+              Free video downloader tools &amp; lossless audio
             </h2>
             <p className="text-base text-[var(--text-secondary)]">
-              Auto-detects video and audio platforms, extracts live stream metadata, and
-              delivers clean muxed MP4, MP3, FLAC, or WAV files.
+              Free video downloader tools that auto-detect video and audio platforms,
+              extract live stream metadata, and deliver clean muxed MP4, MP3, FLAC, or
+              WAV files.
             </p>
           </div>
 

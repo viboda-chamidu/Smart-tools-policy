@@ -137,11 +137,11 @@ export function SmartToolsShowcase({
             01. Interactive Bento Utilities
           </p>
           <h2 className="font-display-vice text-4xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
-            Six live tools ready inside your browser
+            Six live smart tools ready inside your browser
           </h2>
           <p className="text-base text-[var(--text-secondary)]">
-            Filter by workflow and click any card to open a working utility with real
-            exports.
+            Filter our browser utility tools by workflow and click any card to open a
+            working utility with real exports.
           </p>
         </div>
 

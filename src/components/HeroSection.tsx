@@ -97,7 +97,7 @@ export function HeroSection({
               transition={{ duration: 0.5, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               className="font-display-vice text-[clamp(2.65rem,5vw,4.25rem)] font-bold leading-[1.02] tracking-tight text-[var(--text-primary)] text-balance"
             >
-              Every daily utility,{" "}
+              Every Smart Tools utility,{" "}
               <span className="vice-gradient-text">built for daylight speed.</span>
             </motion.h1>
 
@@ -107,9 +107,9 @@ export function HeroSection({
               transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)] sm:text-lg"
             >
-              Smart Tools unites 50+ everyday converters, lossless media capture, a
-              4K media downloader, and a live Google-grounded AI web browser inside one
-              glassmorphic workspace.
+              Get the Smart Tools app APK for Android or run 50+ everyday browser
+              utilities—including lossless capture, free video downloader tools, and
+              a live web browser inside one glassmorphic workspace.
             </motion.p>
 
             {/* Primary & Secondary CTAs */}

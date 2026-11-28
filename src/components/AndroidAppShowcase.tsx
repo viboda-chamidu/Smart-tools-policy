@@ -228,15 +228,16 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
               </div>
 
               <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
-                {ANDROID_APP_CONFIG.appName} for Android.{" "}
+                {ANDROID_APP_CONFIG.appName} App APK for Android.{" "}
                 <span className="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
                   Download {ANDROID_APP_CONFIG.version}.
                 </span>
               </h2>
 
               <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-                {ANDROID_APP_CONFIG.tagline} Built by {ANDROID_APP_CONFIG.developerName}{" "}
-                with instant offline utilities and privacy-first local processing.
+                Our smart tools app APK delivers every pocket utility, camera scanner,
+                and audio studio crafted by {ANDROID_APP_CONFIG.developerName} with
+                instant offline utilities and privacy-first local processing.
               </p>
 
               {/* Direct Download CTA + Desktop QR Code Card */}
