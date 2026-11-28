@@ -193,9 +193,9 @@
       </nav>
 
       <div class="flex items-center gap-3 shrink-0">
-        <a href="#android-app" class="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0">
+        <button type="button" data-apk-download class="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap shrink-0 cursor-pointer">
           Download App
-        </a>
+        </button>
         <button id="mobileMenuBtn" type="button" aria-label="Toggle navigation menu" class="md:hidden inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] cursor-pointer">
           <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         </button>
@@ -232,9 +232,9 @@
             </p>
 
             <div class="flex flex-wrap items-center gap-3.5 pt-1">
-              <a href="#android-app" class="vice-gradient-btn inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap">
+              <button type="button" data-apk-download class="vice-gradient-btn inline-flex items-center gap-2.5 rounded-xl px-6 py-3.5 text-sm font-semibold text-white shadow-md transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer">
                 Download App
-              </a>
+              </button>
               <a href="#tools" class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-5 py-3.5 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-muted)] whitespace-nowrap">
                 Launch Web Tools &nearr;
               </a>
@@ -327,31 +327,41 @@
         <div class="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
           <div class="lg:col-span-6 space-y-6 reveal">
             <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#0284C7] dark:text-[#38BDF8]">
-              App Coming Soon · Google Play · com.android.smarttools
+              Release v1.0.2 Live · Android APK · com.android.smarttools
             </p>
             <h2 class="font-display-vice text-4xl font-bold tracking-tight sm:text-5xl text-balance">
-              Smart Tools for Android. <span class="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">Coming soon.</span>
+              Smart Tools for Android. <span class="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">Download v1.0.2.</span>
             </h2>
             <p class="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
               Every pocket utility, camera scanner, acoustic meter, biometric photo vault, and native Sinhala/English keyboard—crafted by incgo for fast local-first execution.
             </p>
 
-            <div class="flex flex-wrap items-center gap-5 pt-2">
+            <div class="flex flex-wrap items-center gap-4 pt-2">
               <div class="space-y-2.5">
-                <button id="playStoreBtn" type="button" class="inline-flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-slate-950 px-6 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 cursor-pointer">
-                  <svg viewBox="0 0 24 24" class="h-6 w-6 shrink-0" aria-hidden="true">
-                    <path fill="#34A853" d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z" />
-                    <path fill="#FBBC04" d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z" />
-                    <path fill="#EA4335" d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z" />
-                    <path fill="#4285F4" d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z" />
-                  </svg>
-                  <div>
-                    <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-75">Coming Soon on</span>
-                    <span class="block text-sm font-bold leading-tight">Google Play</span>
-                  </div>
-                </button>
+                <div class="flex flex-wrap items-center gap-3">
+                  <button type="button" data-apk-download class="vice-gradient-btn inline-flex items-center gap-3 rounded-2xl px-6 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    <div>
+                      <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-90">Android APK · v1.0.2</span>
+                      <span class="block text-sm font-bold leading-tight">Download App</span>
+                    </div>
+                  </button>
+
+                  <button id="playStoreBtn" type="button" class="inline-flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-slate-950 px-5 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 whitespace-nowrap cursor-pointer">
+                    <svg viewBox="0 0 24 24" class="h-5 w-5 shrink-0" aria-hidden="true">
+                      <path fill="#34A853" d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z" />
+                      <path fill="#FBBC04" d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z" />
+                      <path fill="#EA4335" d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z" />
+                      <path fill="#4285F4" d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z" />
+                    </svg>
+                    <div>
+                      <span class="block text-[10px] font-semibold uppercase tracking-wider opacity-75">Coming Soon on</span>
+                      <span class="block text-sm font-bold leading-tight">Google Play</span>
+                    </div>
+                  </button>
+                </div>
                 <p id="comingSoonMsg" class="hidden text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
-                  Smart Tools for Android (com.android.smarttools) is launching soon on Google Play.
+                  Google Play listing is coming soon — use Download App above to get SmartTools-v1.0.2-release.apk directly.
                 </p>
               </div>
 
@@ -362,7 +372,7 @@
                 </div>
                 <div class="max-w-[165px] space-y-1 pr-2">
                   <p class="text-xs font-bold">Scan with your phone to download</p>
-                  <p class="text-[11px] leading-snug text-[var(--text-muted)]">Android release coming soon — open on mobile.</p>
+                  <p class="text-[11px] leading-snug text-[var(--text-muted)]">Direct v1.0.2 APK release installer for Android.</p>
                 </div>
               </div>
             </div>
@@ -583,11 +593,11 @@
           </div>
 
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:w-auto">
-            <button type="button" data-platform="apk" class="plat-btn liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left cursor-pointer">
+            <button type="button" data-apk-download class="liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left cursor-pointer">
               <span class="text-xs font-bold text-[#DB2777] dark:text-[#F472B6]">APK</span>
               <div class="mt-4">
                 <p class="text-sm font-bold">Android APK</p>
-                <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">Coming Soon · ARM64 Universal</p>
+                <p class="mt-0.5 text-[11px] text-[var(--text-muted)]">v1.0.2 Release · Direct Download</p>
               </div>
             </button>
             <button type="button" data-platform="play" class="plat-btn liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left cursor-pointer">
@@ -651,9 +661,9 @@
     <div class="liquid-glass flex items-center justify-between gap-3 rounded-2xl border px-4 py-2.5">
       <div class="min-w-0">
         <p class="truncate text-xs font-bold">Smart Tools</p>
-        <p class="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">Android App · Coming Soon</p>
+        <p class="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">Android APK · v1.0.2</p>
       </div>
-      <a href="#android-app" class="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950">Download App</a>
+      <button type="button" data-apk-download class="vice-gradient-btn shrink-0 rounded-xl px-4 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer">Download App</button>
     </div>
   </div>
 
@@ -705,17 +715,78 @@
         mobileMenu?.classList.toggle("flex");
       });
 
+      const DIRECT_APK_URL = "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk";
+
       // Desktop QR Code
       const qrCanvas = document.getElementById("qrCanvas");
       if (qrCanvas && window.QRious) {
+        const qrTarget = window.location.hostname.endsWith("github.io")
+          ? DIRECT_APK_URL
+          : window.location.origin + "/api/apk/download";
         new window.QRious({
           element: qrCanvas,
-          value: window.location.href,
+          value: qrTarget,
           size: 160,
           foreground: "#0F172A",
           background: "#FFFFFF",
         });
       }
+
+      // APK Release Download Handler (server proxy on app host; direct release fallback on static host)
+      const apkModal = document.getElementById("toolModalBackdrop");
+      const apkTitle = document.getElementById("modalTitle");
+      const apkSub = document.getElementById("modalSubtitle");
+      const apkBody = document.getElementById("modalBody");
+      const triggerDownloadLink = (href) => {
+        const a = document.createElement("a");
+        a.href = href;
+        a.download = "SmartTools-v1.0.2-release.apk";
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      document.querySelectorAll("[data-apk-download]").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          if (!window.location.hostname.endsWith("github.io")) {
+            try {
+              const res = await fetch("/api/apk/status");
+              const data = await res.json();
+              if (data.ready) {
+                triggerDownloadLink("/api/apk/download");
+                return;
+              }
+              if (apkModal && apkTitle && apkSub && apkBody) {
+                apkTitle.textContent = "Private GitHub Release Setup";
+                apkSub.textContent = "SmartTools-v1.0.2-release.apk · viboda-chamidu/Smart-tools-";
+                apkBody.replaceChildren();
+                const wrap = document.createElement("div");
+                wrap.className = "space-y-4 text-sm text-[var(--text-secondary)]";
+                const msgP = document.createElement("p");
+                msgP.textContent =
+                  typeof data.message === "string" && data.message
+                    ? data.message
+                    : "Add GITHUB_RELEASE_TOKEN in server environment secrets to unlock direct APK downloads from the private repo.";
+                const actions = document.createElement("div");
+                actions.className = "flex flex-wrap gap-3";
+                const fallbackLink = document.createElement("a");
+                fallbackLink.href = DIRECT_APK_URL;
+                fallbackLink.download = "SmartTools-v1.0.2-release.apk";
+                fallbackLink.rel = "noopener noreferrer";
+                fallbackLink.className =
+                  "vice-gradient-btn inline-flex items-center rounded-xl px-4 py-2.5 text-xs font-semibold text-white";
+                fallbackLink.textContent = "Try Direct GitHub Link";
+                actions.appendChild(fallbackLink);
+                wrap.append(msgP, actions);
+                apkBody.appendChild(wrap);
+                apkModal.classList.remove("hidden");
+                return;
+              }
+            } catch {}
+          }
+          triggerDownloadLink(DIRECT_APK_URL);
+        });
+      });
 
       // Play Store Coming Soon Notice
       document.getElementById("playStoreBtn")?.addEventListener("click", () => {
@@ -1039,6 +1110,9 @@
         });
       }, { threshold: 0.05 });
       document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
+      window.setTimeout(() => {
+        document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
+      }, 900);
 
       // Interactive Cosmic Aurora Canvas Background
       const canvas = document.getElementById("auroraCanvas");

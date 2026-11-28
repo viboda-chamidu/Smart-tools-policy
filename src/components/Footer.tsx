@@ -7,6 +7,7 @@ import type { LegalSection } from "./LegalPage";
 interface FooterProps {
   onOpenBrowser: () => void;
   onOpenLegal: (section: LegalSection) => void;
+  onDownloadApk: () => void;
 }
 
 const RELEASE_NOTES = [
@@ -29,7 +30,7 @@ const RELEASE_NOTES = [
   },
 ];
 
-export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
+export function Footer({ onOpenBrowser, onOpenLegal, onDownloadApk }: FooterProps) {
   const [selectedPlatform, setSelectedPlatform] = useState<string | null>(null);
   const [showChangelog, setShowChangelog] = useState(false);
 
@@ -41,7 +42,7 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
     {
       id: "apk",
       title: "Android APK",
-      detail: "Coming Soon · ARM64 Universal",
+      detail: "v1.0.2 Release · Direct Download",
       icon: Smartphone,
     },
     {
@@ -95,7 +96,13 @@ export function Footer({ onOpenBrowser, onOpenLegal }: FooterProps) {
                   <button
                     key={plat.id}
                     type="button"
-                    onClick={() => setSelectedPlatform(plat.id)}
+                    onClick={() => {
+                      if (plat.id === "apk") {
+                        onDownloadApk();
+                      } else {
+                        setSelectedPlatform(plat.id);
+                      }
+                    }}
                     className={`liquid-glass-subtle flex flex-col justify-between rounded-2xl border p-4 text-left transition-all duration-150 cursor-pointer ${
                       active
                         ? "border-[#FF2A85] shadow-sm"

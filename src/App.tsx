@@ -12,6 +12,7 @@ import { AuroraCloudBackground } from "./components/AuroraCloudBackground";
 import { CommandDeckModal } from "./components/CommandDeckModal";
 import { LegalPage, type LegalSection } from "./components/LegalPage";
 import { AndroidAppShowcase } from "./components/AndroidAppShowcase";
+import { ApkDownloadModal, type ApkStatusInfo } from "./components/ApkDownloadModal";
 import { Footer } from "./components/Footer";
 
 function readLegalRouteFromLocation(): LegalSection | null {
@@ -58,6 +59,9 @@ function AppShell() {
   const [legalSection, setLegalSection] = useState<LegalSection | null>(() =>
     readLegalRouteFromLocation()
   );
+  const [apkModalOpen, setApkModalOpen] = useState(false);
+  const [apkLoading, setApkLoading] = useState(false);
+  const [apkStatus, setApkStatus] = useState<ApkStatusInfo | null>(null);
 
   useEffect(() => {
     const syncRoute = () => {
@@ -139,15 +143,48 @@ function AppShell() {
     scrollToSection("android-app");
   }, [scrollToSection]);
 
+  const handleDownloadApk = useCallback(async () => {
+    setApkModalOpen(true);
+    setApkLoading(true);
+    try {
+      const res = await fetch("/api/apk/status");
+      const data = (await res.json()) as ApkStatusInfo;
+      setApkStatus(data);
+      if (data.ready) {
+        const link = document.createElement("a");
+        link.href = "/api/apk/download";
+        link.download = data.filename || "SmartTools-v1.0.2-release.apk";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+      }
+    } catch {
+      setApkStatus({
+        ready: false,
+        mode: "needs_token",
+        version: "v1.0.2",
+        filename: "SmartTools-v1.0.2-release.apk",
+        repo: "viboda-chamidu/Smart-tools-",
+        directUrl:
+          "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk",
+        message: "Unable to reach the server APK proxy. You can retry or try the direct GitHub link.",
+      });
+    } finally {
+      setApkLoading(false);
+    }
+  }, []);
+
   const handleEscape = useCallback(() => {
-    if (commandDeckOpen) {
+    if (apkModalOpen) {
+      setApkModalOpen(false);
+    } else if (commandDeckOpen) {
       setCommandDeckOpen(false);
     } else if (activeTool) {
       setActiveTool(null);
     } else if (browserFullscreen) {
       closeBrowserFullscreen();
     }
-  }, [commandDeckOpen, activeTool, browserFullscreen, closeBrowserFullscreen]);
+  }, [apkModalOpen, commandDeckOpen, activeTool, browserFullscreen, closeBrowserFullscreen]);
 
   useKeyboardShortcuts({
     onToggleCommandDeck: () => setCommandDeckOpen((prev) => !prev),
@@ -191,18 +228,18 @@ function AppShell() {
             transition={{ duration: 0.34, ease: [0.16, 1, 0.3, 1] }}
           >
             <Navbar
-              onDownloadClick={scrollToReleases}
+              onDownloadClick={handleDownloadApk}
               onOpenBrowser={openBrowserFullscreen}
             />
 
             <main className="relative z-10">
               <HeroSection
-                onDownloadClick={scrollToReleases}
+                onDownloadClick={handleDownloadApk}
                 onQuickLaunchTool={(id) => setActiveTool(id as ToolId)}
                 onOpenBrowser={openBrowserFullscreen}
               />
 
-              <AndroidAppShowcase />
+              <AndroidAppShowcase onDownloadApk={handleDownloadApk} />
 
               <SmartToolsShowcase
                 activeToolId={activeTool}
@@ -221,10 +258,19 @@ function AppShell() {
             <Footer
               onOpenBrowser={openBrowserFullscreen}
               onOpenLegal={openLegal}
+              onDownloadApk={handleDownloadApk}
             />
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ApkDownloadModal
+        open={apkModalOpen}
+        loading={apkLoading}
+        status={apkStatus}
+        onClose={() => setApkModalOpen(false)}
+        onRetryDownload={handleDownloadApk}
+      />
 
       <ToolModal toolId={activeTool} onClose={() => setActiveTool(null)} />
 

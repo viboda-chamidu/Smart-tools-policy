@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
 import QRCode from "qrcode";
-import { Clock, Smartphone, Volume2, VolumeX } from "lucide-react";
+import { Clock, Download, Smartphone, Volume2, VolumeX } from "lucide-react";
 import {
   CameraApertureIcon,
   FilesStorageIcon,
@@ -19,15 +19,20 @@ import {
 export const ANDROID_APP_CONFIG = {
   appName: "Smart Tools",
   developerName: "incgo",
+  version: "v1.0.2",
   tagline: "Every pocket utility, camera scanner, audio studio, and local file tool—crafted for speed.",
-  statusLabel: "App Coming Soon",
+  statusLabel: "Release v1.0.2 Live",
   playStoreUrl: "[PLAY_STORE_URL]",
 };
 
 const DEMO_VIDEO_URL =
   "https://skdjztqjtensqmsucoke.supabase.co/storage/v1/object/public/updates/9ef29aca7297b78852d9d19e19e758c1.mp4";
 
-export function AndroidAppShowcase() {
+interface AndroidAppShowcaseProps {
+  onDownloadApk: () => void;
+}
+
+export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
   const [qrSvg, setQrSvg] = useState<string>("");
   const [tilt, setTilt] = useState({ rx: 3, ry: -5 });
   const [comingSoonNotice, setComingSoonNotice] = useState(false);
@@ -53,14 +58,12 @@ export function AndroidAppShowcase() {
     }
   };
 
-  // Auto-generate crisp SVG QR code locally for Desktop visitors
+  // Auto-generate crisp SVG QR code locally for Desktop visitors pointing to direct APK download
   useEffect(() => {
     const targetUrl =
-      ANDROID_APP_CONFIG.playStoreUrl !== "[PLAY_STORE_URL]"
-        ? ANDROID_APP_CONFIG.playStoreUrl
-        : typeof window !== "undefined"
-          ? window.location.origin
-          : "https://play.google.com/store";
+      typeof window !== "undefined"
+        ? `${window.location.origin}/api/apk/download`
+        : "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk";
 
     QRCode.toString(targetUrl, {
       type: "svg",
@@ -119,13 +122,13 @@ export function AndroidAppShowcase() {
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">
                 <Clock className="h-3.5 w-3.5" />
-                <span>{ANDROID_APP_CONFIG.statusLabel} · Google Play</span>
+                <span>{ANDROID_APP_CONFIG.statusLabel} · Android APK</span>
               </div>
 
               <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
                 {ANDROID_APP_CONFIG.appName} for Android.{" "}
                 <span className="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
-                  Coming soon.
+                  Download {ANDROID_APP_CONFIG.version}.
                 </span>
               </h2>
 
@@ -135,50 +138,68 @@ export function AndroidAppShowcase() {
               </p>
 
               {/* Direct Download CTA + Desktop QR Code Card */}
-              <div className="flex flex-wrap items-center gap-5 pt-2">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <div className="space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={handleDownloadAction}
-                    className="inline-flex items-center gap-3.5 rounded-2xl border border-slate-900/10 bg-slate-950 px-6 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 cursor-pointer"
-                  >
-                    {/* Google Play SVG Emblem */}
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-6 w-6 shrink-0"
-                      aria-hidden="true"
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={onDownloadApk}
+                      className="vice-gradient-btn inline-flex items-center gap-3 rounded-2xl px-6 py-3.5 text-left text-white shadow-lg shadow-[#FF2A85]/15 transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                     >
-                      <path
-                        fill="#34A853"
-                        d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"
-                      />
-                      <path
-                        fill="#FBBC04"
-                        d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z"
-                      />
-                      <path
-                        fill="#EA4335"
-                        d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z"
-                      />
-                      <path
-                        fill="#4285F4"
-                        d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z"
-                      />
-                    </svg>
-                    <div>
-                      <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">
-                        Coming Soon on
-                      </span>
-                      <span className="block text-sm font-bold leading-tight">
-                        Google Play
-                      </span>
-                    </div>
-                  </button>
+                      <Download className="h-5 w-5 shrink-0" />
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-90">
+                          Android APK · {ANDROID_APP_CONFIG.version}
+                        </span>
+                        <span className="block text-sm font-bold leading-tight">
+                          Download App
+                        </span>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handleDownloadAction}
+                      className="inline-flex items-center gap-3 rounded-2xl border border-slate-900/10 bg-slate-950 px-5 py-3.5 text-left text-white shadow-lg transition-transform duration-150 hover:-translate-y-0.5 dark:border-white/15 dark:bg-white dark:text-slate-950 whitespace-nowrap cursor-pointer"
+                    >
+                      {/* Google Play SVG Emblem */}
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="h-5 w-5 shrink-0"
+                        aria-hidden="true"
+                      >
+                        <path
+                          fill="#34A853"
+                          d="M3.6 2.3C3.2 2.7 3 3.3 3 4v16c0 .7.2 1.3.6 1.7l.1.1 9-9v-.2l-9-9-.1.1z"
+                        />
+                        <path
+                          fill="#FBBC04"
+                          d="M15.7 15.8l-3-3v-.2l3-3 .1.1 3.5 2c1 .6 1 1.5 0 2.1l-3.5 2-.1.1z"
+                        />
+                        <path
+                          fill="#EA4335"
+                          d="M15.8 15.7L12.7 12.6 3.6 21.7c.4.4 1 .4 1.7 0l10.5-6z"
+                        />
+                        <path
+                          fill="#4285F4"
+                          d="M15.8 8.3L5.3 2.3C4.6 1.9 4 1.9 3.6 2.3l9.1 9.1 3.1-3.1z"
+                        />
+                      </svg>
+                      <div>
+                        <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-75">
+                          Coming Soon on
+                        </span>
+                        <span className="block text-sm font-bold leading-tight">
+                          Google Play
+                        </span>
+                      </div>
+                    </button>
+                  </div>
 
                   {comingSoonNotice && (
                     <p className="text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
-                      {ANDROID_APP_CONFIG.appName} for Android is launching soon on Google
-                      Play. Explore our live web tools right below.
+                      Google Play listing is coming soon — use Download App above to get{" "}
+                      SmartTools-{ANDROID_APP_CONFIG.version}-release.apk directly.
                     </p>
                   )}
                 </div>
@@ -201,7 +222,7 @@ export function AndroidAppShowcase() {
                       Scan with your phone to download
                     </p>
                     <p className="text-[11px] leading-snug text-[var(--text-muted)]">
-                      Android release coming soon — bookmark this link on mobile.
+                      Direct {ANDROID_APP_CONFIG.version} APK release installer for Android.
                     </p>
                   </div>
                 </div>
@@ -403,13 +424,13 @@ export function AndroidAppShowcase() {
               {ANDROID_APP_CONFIG.appName}
             </p>
             <p className="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">
-              Android App · Coming Soon
+              Android APK · {ANDROID_APP_CONFIG.version}
             </p>
           </div>
           <button
             type="button"
-            onClick={handleDownloadAction}
-            className="shrink-0 rounded-xl bg-slate-950 px-4 py-2 text-xs font-semibold text-white dark:bg-white dark:text-slate-950 cursor-pointer"
+            onClick={onDownloadApk}
+            className="vice-gradient-btn shrink-0 rounded-xl px-4 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
           >
             Download App
           </button>

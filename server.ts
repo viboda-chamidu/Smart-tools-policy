@@ -6,6 +6,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { fileURLToPath } from "url";
 import { createYtDlpRouter } from "./server/ytdlpRouter.ts";
+import { createApkRouter } from "./server/apkRouter.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -158,6 +159,9 @@ async function startServer() {
 
   // Mount media download REST & SSE Web API Wrapper
   app.use("/api/ytdlp", createYtDlpRouter());
+
+  // Mount private GitHub APK release proxy
+  app.use("/api/apk", createApkRouter());
 
   // Integrated Web Browser — Python Web Search Endpoint (No external LLM API)
   app.post("/api/browser/search", async (req, res) => {
