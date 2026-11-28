@@ -176,7 +176,7 @@
   </style>
 </head>
 <body class="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200 selection:bg-[#FF2A85]/20 selection:text-[#FF2A85]">
-  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full"></canvas>
+  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>
 
   <!-- 3-Zone Top Navigation Bar -->
   <header class="sticky top-0 z-40 w-full liquid-glass border-b border-[var(--border-subtle)]">
@@ -185,9 +185,11 @@
         Smart Tools
       </a>
 
-      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--text-secondary)]">
+      <nav aria-label="Primary navigation" class="hidden md:flex items-center gap-7 text-sm font-medium text-[var(--text-secondary)]">
         <a href="#android-app" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Android App</a>
         <a href="#tools" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Utilities</a>
+        <a href="#downloader" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Media Studio</a>
+        <a href="#browser-section" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">AI Browser</a>
         <a href="privacy-policy.html" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Privacy</a>
         <a href="terms.html" class="hover:text-[var(--text-primary)] transition-colors whitespace-nowrap shrink-0">Terms</a>
       </nav>
@@ -204,6 +206,8 @@
     <nav id="mobileMenu" aria-label="Mobile navigation" class="hidden md:hidden border-t border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-4 flex-col gap-3">
       <a href="#android-app" class="py-2 text-base font-medium text-[var(--text-secondary)]">Android App</a>
       <a href="#tools" class="py-2 text-base font-medium text-[var(--text-secondary)]">Utilities</a>
+      <a href="#downloader" class="py-2 text-base font-medium text-[var(--text-secondary)]">Media Studio</a>
+      <a href="#browser-section" class="py-2 text-base font-medium text-[var(--text-secondary)]">AI Browser</a>
       <a href="privacy-policy.html" class="py-2 text-base font-medium text-[var(--text-secondary)]">Privacy Policy</a>
       <a href="terms.html" class="py-2 text-base font-medium text-[var(--text-secondary)]">Terms of Use</a>
     </nav>
@@ -287,25 +291,25 @@
                       <p class="truncate text-[11px] text-[var(--text-muted)]">Instant PNG export</p>
                     </div>
                   </button>
+                  <a href="#downloader" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-50/80 text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300 font-bold text-xs">4K</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">Media Studio</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">4K MP4 &amp; FLAC</p>
+                    </div>
+                  </a>
+                  <a href="#browser-section" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left">
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50/80 text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300 font-bold text-xs">WEB</div>
+                    <div class="min-w-0">
+                      <p class="truncate text-xs font-semibold">AI Web Browser</p>
+                      <p class="truncate text-[11px] text-[var(--text-muted)]">Live Web Search</p>
+                    </div>
+                  </a>
                   <button type="button" data-open-tool="image-compressor" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-pink-50/80 text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300 font-bold text-xs">IMG</div>
+                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50/80 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300 font-bold text-xs">IMG</div>
                     <div class="min-w-0">
                       <p class="truncate text-xs font-semibold">Compressor</p>
                       <p class="truncate text-[11px] text-[var(--text-muted)]">Lossless shrink</p>
-                    </div>
-                  </button>
-                  <button type="button" data-open-tool="file-converter" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-50/80 text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300 font-bold text-xs">CSV</div>
-                    <div class="min-w-0">
-                      <p class="truncate text-xs font-semibold">JSON to CSV</p>
-                      <p class="truncate text-[11px] text-[var(--text-muted)]">Data converter</p>
-                    </div>
-                  </button>
-                  <button type="button" data-open-tool="unit-converter" class="liquid-glass-subtle flex items-center gap-3 rounded-xl border p-3 text-left cursor-pointer">
-                    <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-violet-50/80 text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300 font-bold text-xs">FX</div>
-                    <div class="min-w-0">
-                      <p class="truncate text-xs font-semibold">Unit Swapper</p>
-                      <p class="truncate text-[11px] text-[var(--text-muted)]">Currency &amp; math</p>
                     </div>
                   </button>
                 </div>
@@ -573,6 +577,134 @@
         </button>
       </div>
     </section>
+
+    <!-- 02. High-Speed 4K Media Downloader Studio -->
+    <section id="downloader" class="mx-auto max-w-[1200px] px-6 py-20 border-t border-[var(--border-subtle)]">
+      <div class="max-w-2xl space-y-2.5 reveal">
+        <p class="text-sm font-semibold text-[#0284C7] dark:text-[#38BDF8]">02. High-Speed 4K Media Downloader</p>
+        <h2 class="font-display-vice text-4xl font-extrabold tracking-tight sm:text-5xl text-balance">
+          Extract video &amp; lossless audio cleanly
+        </h2>
+        <p class="text-base text-[var(--text-secondary)]">
+          Inspect metadata, choose 4K MP4 or FLAC audio presets, and manage media jobs inside a Liquid Glass studio workspace.
+        </p>
+      </div>
+
+      <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 reveal">
+        <div class="liquid-glass lg:col-span-7 rounded-3xl border p-6 sm:p-7 space-y-5">
+          <div class="space-y-2">
+            <label for="mediaUrlInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Media URL</label>
+            <div class="flex flex-col gap-2.5 sm:flex-row">
+              <input id="mediaUrlInput" type="url" value="https://vimeo.com/1084537" placeholder="Paste Vimeo, YouTube, TikTok, or SoundCloud URL..." class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)]" />
+              <button id="mediaInspectBtn" type="button" class="vice-gradient-btn rounded-xl px-5 py-3 text-xs font-semibold text-white whitespace-nowrap cursor-pointer">Inspect Media</button>
+            </div>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button type="button" data-sample-url="https://vimeo.com/1084537" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">Vimeo 4K</button>
+              <button type="button" data-sample-url="https://www.youtube.com/watch?v=jNQXAC9IVRw" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">YouTube Clip</button>
+              <button type="button" data-sample-url="https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">Wikimedia Video</button>
+              <button type="button" data-sample-url="https://soundcloud.com/forss/flickermood" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">SoundCloud</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <span class="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Format Mode</span>
+              <div class="inline-flex w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-muted)] p-1">
+                <button type="button" data-media-tab="video" class="media-tab flex-1 rounded-lg bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xs cursor-pointer">Video (MP4)</button>
+                <button type="button" data-media-tab="audio" class="media-tab flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer">Audio Only</button>
+              </div>
+            </div>
+            <div>
+              <label for="mediaQualitySel" class="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">Quality Preset</label>
+              <select id="mediaQualitySel" class="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 text-xs font-semibold text-[var(--text-primary)]">
+                <option value="2160p">4K Ultra HD (2160p MP4)</option>
+                <option value="1080p">Full HD (1080p MP4)</option>
+                <option value="720p">HD Compact (720p MP4)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="mediaNoticeBox" class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-3 text-xs leading-relaxed text-[var(--text-secondary)]">
+            Ready to inspect media metadata. Live server downloads run automatically when connected to the backend workspace or via Smart Tools Android.
+          </div>
+        </div>
+
+        <div class="liquid-glass lg:col-span-5 rounded-3xl border p-6 flex flex-col justify-between space-y-5">
+          <div class="space-y-3">
+            <div class="relative aspect-video w-full overflow-hidden rounded-2xl bg-gradient-to-br from-sky-900 via-indigo-950 to-pink-900 border border-[var(--border-subtle)]">
+              <img src="./assets/leonida_daylight_skyline.jpg" alt="Media preview backdrop" class="h-full w-full object-cover opacity-80" />
+              <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-transparent"></div>
+              <div class="absolute bottom-3 left-3 right-3 text-white">
+                <span id="mediaPlatformTag" class="inline-block rounded-md bg-white/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider backdrop-blur-sm">Vimeo</span>
+                <p id="mediaPreviewTitle" class="mt-1.5 text-sm font-bold leading-snug">Big Buck Bunny — Open 4K Animation</p>
+                <p id="mediaPreviewMeta" class="text-[11px] text-slate-300">Blender Foundation · 09:56 · Ready</p>
+              </div>
+            </div>
+          </div>
+
+          <button id="mediaStartBtn" type="button" class="vice-gradient-btn w-full rounded-xl px-5 py-3 text-xs font-semibold text-white shadow-md cursor-pointer">
+            Prepare High-Speed Download
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Integrated AI Web Browser -->
+    <section id="browser-section" class="mx-auto max-w-[1200px] px-6 py-20 border-t border-[var(--border-subtle)]">
+      <div class="flex flex-col gap-4 md:flex-row md:items-end md:justify-between reveal">
+        <div class="max-w-2xl space-y-2.5">
+          <p class="text-sm font-semibold text-[#7C3AED] dark:text-[#C084FC]">03. Integrated AI Web Browser</p>
+          <h2 class="font-display-vice text-4xl font-extrabold tracking-tight sm:text-5xl text-balance">
+            Search the live web inside a Liquid Glass browser
+          </h2>
+          <p class="text-base text-[var(--text-secondary)]">
+            Multi-tab navigation, instant Google search integration, and curated developer bookmarks.
+          </p>
+        </div>
+        <button id="browserFullscreenBtn" type="button" class="liquid-glass-subtle inline-flex items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap cursor-pointer">
+          Toggle Fullscreen Browser
+        </button>
+      </div>
+
+      <div id="browserShell" class="liquid-glass mt-8 overflow-hidden rounded-3xl border shadow-xl reveal">
+        <!-- Tab Strip -->
+        <div class="flex items-center justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-2.5 bg-[var(--bg-surface-muted)]/60">
+          <div class="flex items-center gap-2 overflow-x-auto">
+            <span class="inline-flex items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">
+              <span class="h-2 w-2 rounded-full bg-[#00B4D8]"></span>
+              <span id="browserTabLabel">Google Search</span>
+            </span>
+          </div>
+          <span class="text-[11px] font-mono text-[var(--text-muted)]">Live Web Workspace</span>
+        </div>
+
+        <!-- Address Bar -->
+        <form id="browserForm" class="flex flex-wrap items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
+          <input id="browserSearchInput" type="text" placeholder="Search the web or enter a topic (e.g. Smart Tools Android)..." class="flex-1 min-w-[200px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-sm text-[var(--text-primary)]" />
+          <button type="submit" class="vice-gradient-btn rounded-xl px-5 py-2.5 text-xs font-semibold text-white whitespace-nowrap cursor-pointer">Search</button>
+          <a id="browserExtLink" href="https://www.google.com" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] whitespace-nowrap">Open Google &nearr;</a>
+        </form>
+
+        <!-- Bookmarks + Live View -->
+        <div class="p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Bookmarks:</span>
+            <button type="button" data-bquery="latest AI hardware releases 2026" class="bmark-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:border-[#7C3AED] cursor-pointer">AI Hardware 2026</button>
+            <button type="button" data-bquery="AV1 vs HEVC 4K streaming comparison 2026" class="bmark-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:border-[#7C3AED] cursor-pointer">4K Codecs</button>
+            <button type="button" data-bquery="Android local first privacy architecture" class="bmark-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-xs font-semibold hover:border-[#7C3AED] cursor-pointer">Android Privacy</button>
+          </div>
+
+          <div id="browserPlaceholder" class="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-6 text-center space-y-2">
+            <p class="font-display-vice text-xl font-bold text-[var(--text-primary)]">Smart Tools AI Web Browser</p>
+            <p class="mx-auto max-w-lg text-xs leading-relaxed text-[var(--text-secondary)]">
+              Enter any search query above or tap a bookmark to browse live web results inside this workspace.
+            </p>
+          </div>
+
+          <iframe id="browserLiveFrame" title="Integrated Google Web Search" class="hidden w-full h-[420px] rounded-2xl border border-[var(--border-subtle)] bg-white" referrerpolicy="no-referrer"></iframe>
+        </div>
+      </div>
+    </section>
   </main>
 
   <!-- Footer -->
@@ -648,8 +780,10 @@
           </button>
         </div>
 
-        <div class="flex items-center gap-5">
+        <div class="flex flex-wrap items-center gap-5">
           <a href="#tools" class="hover:text-[var(--text-primary)]">Utilities</a>
+          <a href="#downloader" class="hover:text-[var(--text-primary)]">Media Studio</a>
+          <a href="#browser-section" class="hover:text-[var(--text-primary)]">AI Browser</a>
           <a href="#top" class="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-3 py-1.5 font-semibold text-[var(--text-primary)]">Top &uarr;</a>
         </div>
       </div>
@@ -1112,87 +1246,296 @@
       document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
       window.setTimeout(() => {
         document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
-      }, 900);
+      }, 650);
 
-      // Interactive Cosmic Aurora Canvas Background
+      // Interactive Media Studio (Section 02)
+      const mediaUrlInput = document.getElementById("mediaUrlInput");
+      const mediaQualitySel = document.getElementById("mediaQualitySel");
+      const mediaNoticeBox = document.getElementById("mediaNoticeBox");
+      const mediaPlatformTag = document.getElementById("mediaPlatformTag");
+      const mediaPreviewTitle = document.getElementById("mediaPreviewTitle");
+      const mediaPreviewMeta = document.getElementById("mediaPreviewMeta");
+      const detectMediaPlatform = (u) => {
+        if (/youtube\.com|youtu\.be/i.test(u)) return "YouTube";
+        if (/vimeo\.com/i.test(u)) return "Vimeo";
+        if (/soundcloud\.com/i.test(u)) return "SoundCloud";
+        if (/wikimedia\.org/i.test(u)) return "Wikimedia";
+        return "Web Media";
+      };
+      document.querySelectorAll(".sample-url-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const url = btn.getAttribute("data-sample-url") || "";
+          if (mediaUrlInput) mediaUrlInput.value = url;
+          if (mediaPlatformTag) mediaPlatformTag.textContent = detectMediaPlatform(url);
+          if (mediaPreviewTitle) mediaPreviewTitle.textContent = btn.textContent + " — Ready to inspect";
+        });
+      });
+      document.querySelectorAll(".media-tab").forEach((tabBtn) => {
+        tabBtn.addEventListener("click", () => {
+          const mode = tabBtn.getAttribute("data-media-tab");
+          document.querySelectorAll(".media-tab").forEach((t) => {
+            const active = t === tabBtn;
+            t.className = active
+              ? "media-tab flex-1 rounded-lg bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-[var(--text-primary)] shadow-xs cursor-pointer"
+              : "media-tab flex-1 rounded-lg px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer";
+          });
+          if (mediaQualitySel) {
+            mediaQualitySel.replaceChildren();
+            const opts = mode === "audio"
+              ? [["flac", "FLAC Lossless Audio"], ["mp3-320", "MP3 320 kbps High"], ["m4a", "AAC / M4A Original"]]
+              : [["2160p", "4K Ultra HD (2160p MP4)"], ["1080p", "Full HD (1080p MP4)"], ["720p", "HD Compact (720p MP4)"]];
+            opts.forEach(([v, label]) => {
+              const o = document.createElement("option");
+              o.value = v;
+              o.textContent = label;
+              mediaQualitySel.appendChild(o);
+            });
+          }
+        });
+      });
+      document.getElementById("mediaInspectBtn")?.addEventListener("click", async () => {
+        const raw = (mediaUrlInput?.value || "").trim();
+        const plat = detectMediaPlatform(raw);
+        if (mediaPlatformTag) mediaPlatformTag.textContent = plat;
+        if (mediaPreviewTitle) mediaPreviewTitle.textContent = raw || "Media Preview";
+        if (!window.location.hostname.endsWith("github.io")) {
+          try {
+            const res = await fetch("/api/ytdlp/info", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ url: raw }),
+            });
+            if (res.ok) {
+              const info = await res.json();
+              if (mediaPreviewTitle && info.title) mediaPreviewTitle.textContent = info.title;
+              if (mediaPreviewMeta) mediaPreviewMeta.textContent = `${info.uploader || plat} · ${info.duration_string || "Ready"}`;
+              if (mediaNoticeBox) mediaNoticeBox.textContent = "Live metadata fetched successfully from backend engine.";
+              return;
+            }
+          } catch {}
+        }
+        if (mediaPreviewMeta) mediaPreviewMeta.textContent = `${plat} · Preset ${mediaQualitySel?.value || "2160p"} selected`;
+        if (mediaNoticeBox) mediaNoticeBox.textContent = "Media target queued. Full streaming & muxing runs on the live Smart Tools server or Android app.";
+      });
+      document.getElementById("mediaStartBtn")?.addEventListener("click", () => {
+        if (mediaNoticeBox) {
+          mediaNoticeBox.textContent = `Prepared ${mediaQualitySel?.value || "2160p"} job for ${detectMediaPlatform(mediaUrlInput?.value || "")}. Open the full Smart Tools workspace or Android APK for direct disk downloads.`;
+        }
+      });
+
+      // Interactive Integrated AI Web Browser (Section 03)
+      const browserForm = document.getElementById("browserForm");
+      const browserInput = document.getElementById("browserSearchInput");
+      const browserFrame = document.getElementById("browserLiveFrame");
+      const browserPlaceholder = document.getElementById("browserPlaceholder");
+      const browserTabLabel = document.getElementById("browserTabLabel");
+      const browserExtLink = document.getElementById("browserExtLink");
+      const browserShell = document.getElementById("browserShell");
+      const runBrowserQuery = (q) => {
+        const clean = (q || "").trim();
+        if (!clean) return;
+        if (browserInput) browserInput.value = clean;
+        if (browserTabLabel) browserTabLabel.textContent = clean.slice(0, 28);
+        if (browserExtLink) browserExtLink.href = "https://www.google.com/search?q=" + encodeURIComponent(clean);
+        if (browserPlaceholder) browserPlaceholder.classList.add("hidden");
+        if (browserFrame) {
+          browserFrame.src = "https://www.google.com/search?igu=1&q=" + encodeURIComponent(clean);
+          browserFrame.classList.remove("hidden");
+        }
+      };
+      browserForm?.addEventListener("submit", (e) => {
+        e.preventDefault();
+        runBrowserQuery(browserInput?.value);
+      });
+      document.querySelectorAll(".bmark-btn").forEach((b) => {
+        b.addEventListener("click", () => runBrowserQuery(b.getAttribute("data-bquery")));
+      });
+      document.getElementById("browserFullscreenBtn")?.addEventListener("click", () => {
+        if (!browserShell) return;
+        const full = browserShell.classList.toggle("fixed");
+        browserShell.classList.toggle("inset-4", full);
+        browserShell.classList.toggle("z-50", full);
+        browserShell.classList.toggle("mt-8", !full);
+      });
+
+      // Full 8-Orb + 200-Particle Cosmic Aurora Canvas Background (matching AuroraCloudBackground.tsx)
       const canvas = document.getElementById("auroraCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let width = (canvas.width = window.innerWidth);
       let height = (canvas.height = window.innerHeight);
+
       const orbs = [
-        { rx: 0.2, ry: 0.2, r: 480, h: 186, p: 0, s: 0.008 },
-        { rx: 0.8, ry: 0.25, r: 520, h: 295, p: 1.5, s: -0.009 },
-        { rx: 0.5, ry: 0.8, r: 540, h: 245, p: 3.2, s: 0.007 },
-        { rx: 0.15, ry: 0.75, r: 460, h: 38, p: 4.8, s: -0.011 },
-        { rx: 0.85, ry: 0.75, r: 470, h: 155, p: 2.7, s: 0.01 },
-        { rx: 0.5, ry: 0.3, r: 450, h: 335, p: 5.5, s: -0.008 },
+        { rx: 0.2, ry: 0.2, r: 480, baseHue: 186, hue: 186, fadePhase: 0, fadeSpeed: 0.015, minA: 0.15, maxA: 0.55, drift: 0, speed: 0.008 },
+        { rx: 0.8, ry: 0.25, r: 520, baseHue: 295, hue: 295, fadePhase: 1.5, fadeSpeed: 0.012, minA: 0.12, maxA: 0.52, drift: 2.1, speed: -0.009 },
+        { rx: 0.5, ry: 0.8, r: 540, baseHue: 245, hue: 245, fadePhase: 3.2, fadeSpeed: 0.014, minA: 0.18, maxA: 0.58, drift: 4.0, speed: 0.007 },
+        { rx: 0.15, ry: 0.75, r: 460, baseHue: 38, hue: 38, fadePhase: 4.8, fadeSpeed: 0.016, minA: 0.1, maxA: 0.48, drift: 1.2, speed: -0.011 },
+        { rx: 0.85, ry: 0.75, r: 470, baseHue: 155, hue: 155, fadePhase: 2.7, fadeSpeed: 0.013, minA: 0.12, maxA: 0.5, drift: 3.4, speed: 0.01 },
+        { rx: 0.5, ry: 0.3, r: 450, baseHue: 335, hue: 335, fadePhase: 5.5, fadeSpeed: 0.017, minA: 0.14, maxA: 0.54, drift: 5.1, speed: -0.008 },
+        { rx: 0.35, ry: 0.55, r: 490, baseHue: 270, hue: 270, fadePhase: 0.9, fadeSpeed: 0.011, minA: 0.16, maxA: 0.56, drift: 0.5, speed: 0.012 },
+        { rx: 0.65, ry: 0.5, r: 510, baseHue: 210, hue: 210, fadePhase: 3.9, fadeSpeed: 0.015, minA: 0.15, maxA: 0.52, drift: 2.8, speed: -0.009 },
       ];
       const particles = [];
       const ripples = [];
-      const HUES = [186, 295, 38, 245, 155, 335];
+      const HUES = [186, 295, 38, 245, 155, 335, 270, 210];
+      const pointer = { x: width / 2, y: height / 2, px: width / 2, py: height / 2, vx: 0, vy: 0, lastMoveTime: Date.now() };
       let hIdx = 0;
-      const spawn = (x, y, count) => {
+
+      const spawn = (x, y, speedScale = 1, count = 2) => {
         for (let i = 0; i < count; i++) {
-          if (particles.length >= 160) particles.shift();
+          if (particles.length >= 200) particles.shift();
           const a = Math.random() * Math.PI * 2;
-          const sp = Math.random() * 2 + 0.6;
-          particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 0.3, r: 14, maxA: 0.55, a: 0.08, hue: HUES[hIdx++ % HUES.length], up: true });
+          const sp = (Math.random() * 2.2 + 0.6) * speedScale;
+          const baseRadius = Math.random() * 32 + 18;
+          const hue = (HUES[hIdx++ % HUES.length] + (Math.random() - 0.5) * 25 + 360) % 360;
+          particles.push({
+            x: x + (Math.random() - 0.5) * 16,
+            y: y + (Math.random() - 0.5) * 16,
+            vx: Math.cos(a) * sp + pointer.vx * 0.1,
+            vy: Math.sin(a) * sp + pointer.vy * 0.1 - 0.35,
+            r: baseRadius * 0.4,
+            maxA: Math.random() * 0.35 + 0.45,
+            a: 0.05,
+            decay: Math.random() * 0.007 + 0.0035,
+            growth: Math.random() * 0.55 + 0.35,
+            hue,
+            up: true,
+          });
         }
       };
-      window.addEventListener("resize", () => { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; });
-      window.addEventListener("mousemove", (e) => spawn(e.clientX, e.clientY, 2), { passive: true });
-      window.addEventListener("pointerdown", (e) => {
-        ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 130, a: 0.6, h: HUES[hIdx++ % HUES.length] });
-        spawn(e.clientX, e.clientY, 4);
-      }, { passive: true });
-      const draw = () => {
+
+      for (let i = 0; i < 30; i++) {
+        spawn(Math.random() * width, Math.random() * height, 0.4, 1);
+      }
+
+      const renderFrame = (advance = true) => {
         const isDark = document.documentElement.classList.contains("dark");
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
         ctx.fillRect(0, 0, width, height);
+
         ctx.globalCompositeOperation = isDark ? "screen" : "multiply";
-        for (const o of orbs) {
-          o.p += o.s;
-          const x = width * o.rx + Math.cos(o.p) * (width * 0.13);
-          const y = height * o.ry + Math.sin(o.p * 1.3) * (height * 0.13);
-          const g = ctx.createRadialGradient(x, y, 0, x, y, o.r);
-          g.addColorStop(0, isDark ? `hsla(${o.h},95%,62%,0.42)` : `hsla(${o.h},85%,70%,0.42)`);
-          g.addColorStop(0.5, isDark ? `hsla(${(o.h+24)%360},90%,52%,0.18)` : `hsla(${(o.h+24)%360},80%,76%,0.18)`);
-          g.addColorStop(1, "transparent");
+        for (let i = 0; i < orbs.length; i++) {
+          const o = orbs[i];
+          if (advance) {
+            o.drift += o.speed;
+            o.fadePhase += o.fadeSpeed;
+          }
+          const x = width * o.rx + Math.cos(o.drift) * (width * 0.13);
+          const y = height * o.ry + Math.sin(o.drift * 1.3) * (height * 0.13);
+          const breath = (Math.sin(o.fadePhase) + 1) * 0.5;
+          const alpha = o.minA + breath * (o.maxA - o.minA);
+          const rad = o.r * (0.85 + breath * 0.35);
+          o.hue = (o.baseHue + Math.sin(o.fadePhase * 0.4) * 20 + 360) % 360;
+
+          const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
+          if (isDark) {
+            g.addColorStop(0, `hsla(${o.hue}, 95%, 62%, ${alpha})`);
+            g.addColorStop(0.35, `hsla(${(o.hue + 20) % 360}, 90%, 55%, ${alpha * 0.65})`);
+            g.addColorStop(0.7, `hsla(${(o.hue + 40) % 360}, 85%, 48%, ${alpha * 0.25})`);
+            g.addColorStop(1, `hsla(${o.hue}, 80%, 30%, 0)`);
+          } else {
+            g.addColorStop(0, `hsla(${o.hue}, 85%, 70%, ${alpha * 0.85})`);
+            g.addColorStop(0.4, `hsla(${(o.hue + 20) % 360}, 80%, 75%, ${alpha * 0.45})`);
+            g.addColorStop(0.75, `hsla(${(o.hue + 40) % 360}, 75%, 82%, ${alpha * 0.15})`);
+            g.addColorStop(1, `hsla(${o.hue}, 70%, 90%, 0)`);
+          }
           ctx.fillStyle = g;
           ctx.beginPath();
-          ctx.arc(x, y, o.r, 0, Math.PI * 2);
+          ctx.arc(x, y, rad, 0, Math.PI * 2);
           ctx.fill();
         }
+
         ctx.globalCompositeOperation = isDark ? "screen" : "source-over";
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
-          rp.r += 4; rp.a -= 0.018;
+          if (advance) {
+            rp.r += (rp.maxR - rp.r) * 0.08 + 2;
+            rp.a -= 0.016;
+          }
           if (rp.a <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
-          ctx.strokeStyle = `hsla(${rp.h},95%,${isDark ? 65 : 45}%,${rp.a})`;
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = `hsla(${rp.h}, 95%, ${isDark ? 65 : 45}%, ${rp.a * 0.75})`;
+          ctx.lineWidth = Math.max(1, 4 * (1 - rp.r / rp.maxR));
           ctx.beginPath();
           ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
           ctx.stroke();
         }
+
+        if (advance && Date.now() - pointer.lastMoveTime > 300 && Math.random() < 0.35) {
+          spawn(Math.random() * width, height * 0.5 + Math.random() * (height * 0.5), 0.6, 1);
+        }
+
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
-          p.x += p.vx; p.y += p.vy; p.r += 0.4;
-          if (p.up) { p.a += 0.04; if (p.a >= p.maxA) p.up = false; } else { p.a -= 0.008; }
-          if (p.a <= 0) { particles.splice(i, 1); continue; }
+          if (advance) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.985;
+            p.vy *= 0.985;
+            p.r += p.growth;
+            if (p.up) { p.a += 0.04; if (p.a >= p.maxA) { p.a = p.maxA; p.up = false; } }
+            else { p.a -= p.decay; }
+          }
+          if (p.a <= 0 || p.r > 180) { particles.splice(i, 1); continue; }
           const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-          g.addColorStop(0, `hsla(${p.hue},95%,${isDark ? 65 : 55}%,${p.a * 0.6})`);
-          g.addColorStop(1, "transparent");
+          const coreA = Math.max(0, p.a * (isDark ? 0.75 : 0.6));
+          const midA = Math.max(0, p.a * (isDark ? 0.3 : 0.22));
+          g.addColorStop(0, `hsla(${p.hue}, 95%, ${isDark ? 65 : 55}%, ${coreA})`);
+          g.addColorStop(0.4, `hsla(${(p.hue + 15) % 360}, 90%, ${isDark ? 60 : 50}%, ${midA})`);
+          g.addColorStop(0.8, `hsla(${(p.hue + 30) % 360}, 85%, ${isDark ? 55 : 45}%, ${midA * 0.3})`);
+          g.addColorStop(1, `hsla(${(p.hue + 45) % 360}, 80%, 50%, 0)`);
           ctx.fillStyle = g;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fill();
         }
-        requestAnimationFrame(draw);
       };
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) draw();
+
+      window.addEventListener("resize", () => {
+        width = canvas.width = window.innerWidth;
+        height = canvas.height = window.innerHeight;
+        if (prefersReducedMotion) renderFrame(false);
+      });
+
+      if (prefersReducedMotion) {
+        renderFrame(false);
+      } else {
+        window.addEventListener("mousemove", (e) => {
+          pointer.vx = e.clientX - pointer.px;
+          pointer.vy = e.clientY - pointer.py;
+          pointer.px = pointer.x;
+          pointer.py = pointer.y;
+          pointer.x = e.clientX;
+          pointer.y = e.clientY;
+          pointer.lastMoveTime = Date.now();
+          const sp = Math.hypot(pointer.vx, pointer.vy);
+          spawn(pointer.x, pointer.y, 1.1, Math.min(Math.floor(sp / 6) + 1, 5));
+        }, { passive: true });
+        window.addEventListener("touchmove", (e) => {
+          const t = e.touches[0];
+          if (!t) return;
+          pointer.vx = t.clientX - pointer.px;
+          pointer.vy = t.clientY - pointer.py;
+          pointer.px = pointer.x;
+          pointer.py = pointer.y;
+          pointer.x = t.clientX;
+          pointer.y = t.clientY;
+          pointer.lastMoveTime = Date.now();
+          spawn(pointer.x, pointer.y, 1.0, 2);
+        }, { passive: true });
+        window.addEventListener("pointerdown", (e) => {
+          if (ripples.length >= 12) ripples.shift();
+          ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 110 + Math.random() * 70, a: 0.65, h: HUES[hIdx++ % HUES.length] });
+          spawn(e.clientX, e.clientY, 1.25, 4);
+        }, { passive: true });
+        const loop = () => {
+          renderFrame(true);
+          requestAnimationFrame(loop);
+        };
+        requestAnimationFrame(loop);
+      }
     })();
   </script>
 </body>
