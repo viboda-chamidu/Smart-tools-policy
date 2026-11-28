@@ -1061,13 +1061,40 @@
           demoVideo.classList.add("hidden");
         }
         muteBtn?.classList.add("hidden");
-        videoWrap.style.aspectRatio = "768 / 1376";
-        if (phoneCard) {
-          phoneCard.classList.remove("max-w-[480px]", "pl-4");
-          phoneCard.classList.add("max-w-[300px]", "pt-5");
+        phoneSlideBg?.classList.add("hidden");
+        phoneSlideImg.classList.add("hidden");
+
+        // Pre-mount all pre-decoded images so slides glide smoothly on the GPU with zero decode lag
+        const slideNodes = images.map((src, i) => {
+          const el = document.createElement("img");
+          el.src = src;
+          el.alt = "Smart Tools app preview " + (i + 1);
+          el.className = "absolute inset-0 h-full w-full object-cover will-change-transform";
+          el.style.backfaceVisibility = "hidden";
+          el.style.opacity = i === 0 ? "1" : "0";
+          el.style.transform = i === 0 ? "translate3d(0%, 0, 0) scale(1)" : "translate3d(100%, 0, 0) scale(0.99)";
+          el.style.zIndex = i === 0 ? "2" : "1";
+          el.style.pointerEvents = "none";
+          videoWrap.insertBefore(el, phoneSlideDots || null);
+          return el;
+        });
+
+        const firstEl = slideNodes[0];
+        if (firstEl && firstEl.naturalWidth > 0 && firstEl.naturalHeight > 0) {
+          videoWrap.style.aspectRatio = `${firstEl.naturalWidth} / ${firstEl.naturalHeight}`;
+          const portrait = firstEl.naturalHeight >= firstEl.naturalWidth;
+          if (phoneCard) {
+            phoneCard.classList.toggle("max-w-[300px]", portrait);
+            phoneCard.classList.toggle("max-w-[480px]", !portrait);
+          }
+        } else {
+          videoWrap.style.aspectRatio = "768 / 1376";
+          if (phoneCard) {
+            phoneCard.classList.remove("max-w-[480px]", "pl-4");
+            phoneCard.classList.add("max-w-[300px]", "pt-5");
+          }
         }
-        phoneSlideBg?.classList.remove("hidden");
-        phoneSlideImg.classList.remove("hidden");
+
         if (images.length > 1 && phoneSlideDots) {
           phoneSlideDots.classList.remove("hidden");
           phoneSlideDots.replaceChildren();
@@ -1076,47 +1103,68 @@
             dot.type = "button";
             dot.setAttribute("aria-label", "View screenshot " + (i + 1));
             dot.className = "h-1.5 rounded-full transition-all duration-300 cursor-pointer " + (i === 0 ? "w-5 bg-white" : "w-1.5 bg-white/45");
-            dot.addEventListener("click", () => showSlide(i));
+            dot.addEventListener("click", () => {
+              if (i !== idx) showSlide(i, i > idx ? 1 : -1);
+            });
             phoneSlideDots.appendChild(dot);
           });
         }
 
+        const EASE_GLIDE = "cubic-bezier(0.22, 1, 0.36, 1)";
         const showSlide = (nextIdx, dir = 1) => {
-          const prevSrc = phoneSlideImg.getAttribute("src");
-          idx = ((nextIdx % images.length) + images.length) % images.length;
-          const nextSrc = images[idx];
-          if (phoneSlideBg && prevSrc) {
-            phoneSlideBg.style.transition = "none";
-            phoneSlideBg.style.opacity = "1";
-            phoneSlideBg.style.transform = "translateX(0%) scale(1)";
-            phoneSlideBg.src = prevSrc;
-          }
-          phoneSlideImg.style.transition = "none";
-          phoneSlideImg.style.opacity = "0";
-          phoneSlideImg.style.transform = `translateX(${dir > 0 ? "18%" : "-18%"}) scale(1.01)`;
-          phoneSlideImg.onload = () => {
-            if (phoneSlideImg.naturalWidth > 0 && phoneSlideImg.naturalHeight > 0) {
-              videoWrap.style.aspectRatio = `${phoneSlideImg.naturalWidth} / ${phoneSlideImg.naturalHeight}`;
-              const portrait = phoneSlideImg.naturalHeight >= phoneSlideImg.naturalWidth;
-              if (phoneCard) {
-                phoneCard.classList.toggle("max-w-[300px]", portrait);
-                phoneCard.classList.toggle("max-w-[480px]", !portrait);
-              }
+          const prevIdx = idx;
+          idx = ((nextIdx % slideNodes.length) + slideNodes.length) % slideNodes.length;
+          if (prevIdx === idx) return;
+
+          const prevEl = slideNodes[prevIdx];
+          const nextEl = slideNodes[idx];
+
+          slideNodes.forEach((el, i) => {
+            if (i !== prevIdx && i !== idx) {
+              el.getAnimations().forEach((a) => a.cancel());
+              el.style.zIndex = "0";
+              el.style.opacity = "0";
             }
-            requestAnimationFrame(() => {
-              requestAnimationFrame(() => {
-                if (phoneSlideBg && prevSrc) {
-                  phoneSlideBg.style.transition = "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 720ms cubic-bezier(0.16, 1, 0.3, 1)";
-                  phoneSlideBg.style.transform = `translateX(${dir > 0 ? "-22%" : "22%"}) scale(0.98)`;
-                  phoneSlideBg.style.opacity = "0";
-                }
-                phoneSlideImg.style.transition = "transform 720ms cubic-bezier(0.16, 1, 0.3, 1), opacity 720ms cubic-bezier(0.16, 1, 0.3, 1)";
-                phoneSlideImg.style.transform = "translateX(0%) scale(1)";
-                phoneSlideImg.style.opacity = "1";
-              });
-            });
-          };
-          phoneSlideImg.src = nextSrc;
+          });
+
+          prevEl.getAnimations().forEach((a) => a.cancel());
+          nextEl.getAnimations().forEach((a) => a.cancel());
+
+          prevEl.style.zIndex = "1";
+          nextEl.style.zIndex = "2";
+
+          const outX = dir > 0 ? "-100%" : "100%";
+          const inX = dir > 0 ? "100%" : "-100%";
+
+          if (typeof prevEl.animate === "function" && typeof nextEl.animate === "function") {
+            const outAnim = prevEl.animate(
+              [
+                { transform: "translate3d(0%, 0, 0) scale(1)", opacity: 1 },
+                { transform: `translate3d(${outX}, 0, 0) scale(0.98)`, opacity: 0 },
+              ],
+              { duration: 850, easing: EASE_GLIDE, fill: "forwards" }
+            );
+            outAnim.onfinish = () => {
+              prevEl.style.opacity = "0";
+              prevEl.style.transform = `translate3d(${outX}, 0, 0) scale(0.98)`;
+            };
+            const inAnim = nextEl.animate(
+              [
+                { transform: `translate3d(${inX}, 0, 0) scale(0.99)`, opacity: 0.35 },
+                { transform: "translate3d(0%, 0, 0) scale(1)", opacity: 1 },
+              ],
+              { duration: 850, easing: EASE_GLIDE, fill: "forwards" }
+            );
+            inAnim.onfinish = () => {
+              nextEl.style.opacity = "1";
+              nextEl.style.transform = "translate3d(0%, 0, 0) scale(1)";
+            };
+          } else {
+            prevEl.style.opacity = "0";
+            nextEl.style.opacity = "1";
+            nextEl.style.transform = "translate3d(0%, 0, 0) scale(1)";
+          }
+
           if (phoneSlideDots) {
             Array.from(phoneSlideDots.children).forEach((d, i) => {
               d.className = "h-1.5 rounded-full transition-all duration-300 cursor-pointer " + (i === idx ? "w-5 bg-white" : "w-1.5 bg-white/45");
@@ -1124,9 +1172,8 @@
           }
         };
 
-        showSlide(0, 1);
-        if (images.length > 1) {
-          window.setInterval(() => showSlide(idx + 1, 1), 3200);
+        if (slideNodes.length > 1) {
+          window.setInterval(() => showSlide(idx + 1, 1), 3400);
         }
       })();
 

@@ -61,8 +61,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
             ? await window.caches.open("smart-tools-play-assets-v1").catch(() => null)
             : null;
 
+        const firstDims = { w: 768, h: 1376 };
         const cachedUrls = await Promise.all(
-          data.images.map(async (imgUrl) => {
+          data.images.map(async (imgUrl, idx) => {
             try {
               let response: Response | undefined = cache
                 ? await cache.match(imgUrl)
@@ -83,6 +84,10 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                 const preImg = new Image();
                 preImg.src = objUrl;
                 await preImg.decode().catch(() => {});
+                if (idx === 0 && preImg.naturalWidth > 0 && preImg.naturalHeight > 0) {
+                  firstDims.w = preImg.naturalWidth;
+                  firstDims.h = preImg.naturalHeight;
+                }
                 return objUrl;
               }
             } catch {
@@ -91,11 +96,17 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
             const fallbackImg = new Image();
             fallbackImg.src = imgUrl;
             await fallbackImg.decode().catch(() => {});
+            if (idx === 0 && fallbackImg.naturalWidth > 0 && fallbackImg.naturalHeight > 0) {
+              firstDims.w = fallbackImg.naturalWidth;
+              firstDims.h = fallbackImg.naturalHeight;
+            }
             return imgUrl;
           })
         );
 
         if (!cancelled && cachedUrls.length > 0) {
+          setSlideAspect(`${firstDims.w} / ${firstDims.h}`);
+          setIsPortraitSlide(firstDims.h >= firstDims.w);
           setSlides(cachedUrls);
           setSlideIndex(0);
         }
@@ -117,15 +128,17 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
     const timer = window.setInterval(() => {
       setSlideDir(1);
       setSlideIndex((prev) => (prev + 1) % slides.length);
-    }, 3200);
+    }, 3400);
     return () => window.clearInterval(timer);
   }, [slides.length]);
 
   const handleSlideLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
     const { naturalWidth, naturalHeight } = e.currentTarget;
     if (naturalWidth > 0 && naturalHeight > 0) {
-      setSlideAspect(`${naturalWidth} / ${naturalHeight}`);
-      setIsPortraitSlide(naturalHeight >= naturalWidth);
+      const nextAspect = `${naturalWidth} / ${naturalHeight}`;
+      setSlideAspect((prev) => (prev === nextAspect ? prev : nextAspect));
+      const nextPortrait = naturalHeight >= naturalWidth;
+      setIsPortraitSlide((prev) => (prev === nextPortrait ? prev : nextPortrait));
     }
   };
 
@@ -358,7 +371,7 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                     />
                   </div>
 
-                  {/* Resolution-Matched Mobile Display with Auto Slide-Off + Fade Loop */}
+                  {/* Resolution-Matched Mobile Display with Silky Auto Slide-Off + Fade Loop */}
                   <div
                     className="relative w-full overflow-hidden rounded-[30px] bg-slate-950 shadow-inner"
                     style={{ aspectRatio: slideAspect }}
@@ -370,10 +383,32 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                         src={slides[slideIndex]}
                         alt={`Smart Tools screen preview ${slideIndex + 1}`}
                         onLoad={handleSlideLoad}
-                        initial={{ opacity: 0, x: slideDir > 0 ? "18%" : "-18%", scale: 1.01 }}
-                        animate={{ opacity: 1, x: "0%", scale: 1 }}
-                        exit={{ opacity: 0, x: slideDir > 0 ? "-22%" : "22%", scale: 0.98 }}
-                        transition={{ duration: 0.72, ease: [0.16, 1, 0.3, 1] }}
+                        variants={{
+                          enter: (dir: number) => ({
+                            x: dir > 0 ? "100%" : "-100%",
+                            opacity: 0.35,
+                            scale: 0.99,
+                          }),
+                          center: {
+                            x: "0%",
+                            opacity: 1,
+                            scale: 1,
+                          },
+                          exit: (dir: number) => ({
+                            x: dir > 0 ? "-100%" : "100%",
+                            opacity: 0,
+                            scale: 0.98,
+                          }),
+                        }}
+                        initial="enter"
+                        animate="center"
+                        exit="exit"
+                        transition={{
+                          x: { duration: 0.85, ease: [0.22, 1, 0.36, 1] },
+                          opacity: { duration: 0.72, ease: "easeOut" },
+                          scale: { duration: 0.85, ease: [0.22, 1, 0.36, 1] },
+                        }}
+                        style={{ backfaceVisibility: "hidden" }}
                         className="absolute inset-0 h-full w-full object-cover will-change-transform"
                       />
                     </AnimatePresence>
