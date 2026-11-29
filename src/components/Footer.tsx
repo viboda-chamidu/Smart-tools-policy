@@ -42,7 +42,7 @@ export function Footer({ onOpenBrowser, onOpenLegal, onDownloadApk }: FooterProp
     {
       id: "apk",
       title: "Android APK",
-      detail: "v1.0.2 Release · Direct Download",
+      detail: "Coming Soon · Signed APK",
       icon: Smartphone,
     },
     {

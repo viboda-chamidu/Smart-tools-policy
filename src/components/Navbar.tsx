@@ -65,7 +65,7 @@ export function Navbar({ onDownloadClick, onOpenBrowser }: NavbarProps) {
             onClick={onDownloadClick}
             className="vice-gradient-btn rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF2A85]"
           >
-            Download App
+            App Coming Soon
           </button>
 
           <button

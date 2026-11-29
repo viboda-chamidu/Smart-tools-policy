@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
-import { ChevronLeft, ChevronRight, Clock, Download, Smartphone, Volume2, VolumeX } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Smartphone, Volume2, VolumeX } from "lucide-react";
 import {
   CameraApertureIcon,
   FilesStorageIcon,
@@ -19,9 +19,9 @@ import {
 export const ANDROID_APP_CONFIG = {
   appName: "Smart Tools",
   developerName: "incgo",
-  version: "v1.0.2",
+  version: "Coming Soon",
   tagline: "Every pocket utility, camera scanner, audio studio, and local file tool—crafted for speed.",
-  statusLabel: "Release v1.0.2 Live",
+  statusLabel: "App Coming Soon",
   playStoreUrl: "[PLAY_STORE_URL]",
 };
 
@@ -160,12 +160,12 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
     }
   };
 
-  // Auto-generate crisp SVG QR code locally for Desktop visitors pointing to direct APK download
+  // Auto-generate crisp SVG QR code locally pointing to the Smart Tools Android showcase
   useEffect(() => {
     const targetUrl =
       typeof window !== "undefined"
-        ? `${window.location.origin}/api/apk/download`
-        : "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk";
+        ? `${window.location.origin}/#android-app`
+        : "https://viboda-chamidu.github.io/Smart-tools-policy/github-pages/index.html#android-app";
 
     QRCode.toString(targetUrl, {
       type: "svg",
@@ -230,7 +230,7 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
               <h2 className="font-display-vice text-4xl font-bold tracking-tight text-[var(--text-primary)] sm:text-5xl text-balance">
                 {ANDROID_APP_CONFIG.appName} App APK for Android.{" "}
                 <span className="bg-gradient-to-r from-sky-500 via-cyan-400 to-blue-600 bg-clip-text text-transparent">
-                  Download {ANDROID_APP_CONFIG.version}.
+                  App Coming Soon.
                 </span>
               </h2>
 
@@ -240,22 +240,25 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                 instant offline utilities and privacy-first local processing.
               </p>
 
-              {/* Direct Download CTA + Desktop QR Code Card */}
+              {/* App Coming Soon CTA + Desktop QR Code Card */}
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <div className="space-y-2.5">
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
-                      onClick={onDownloadApk}
+                      onClick={() => {
+                        setComingSoonNotice(true);
+                        onDownloadApk();
+                      }}
                       className="vice-gradient-btn inline-flex items-center gap-3 rounded-2xl px-6 py-3.5 text-left text-white shadow-lg shadow-[#FF2A85]/15 transition-transform duration-150 hover:-translate-y-0.5 whitespace-nowrap cursor-pointer"
                     >
-                      <Download className="h-5 w-5 shrink-0" />
+                      <Clock className="h-5 w-5 shrink-0" />
                       <div>
                         <span className="block text-[10px] font-semibold uppercase tracking-wider opacity-90">
-                          Android APK · {ANDROID_APP_CONFIG.version}
+                          Android APK
                         </span>
                         <span className="block text-sm font-bold leading-tight">
-                          Download App
+                          App Coming Soon
                         </span>
                       </div>
                     </button>
@@ -301,8 +304,8 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
                   {comingSoonNotice && (
                     <p className="text-xs font-medium text-[#0284C7] dark:text-[#38BDF8]">
-                      Google Play listing is coming soon — use Download App above to get{" "}
-                      SmartTools-{ANDROID_APP_CONFIG.version}-release.apk directly.
+                      Smart Tools Android App (APK &amp; Google Play) is coming soon. All web
+                      utilities and 4K Media Studio are ready to use right here.
                     </p>
                   )}
                 </div>
@@ -312,7 +315,7 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                   <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-inner">
                     {qrSvg ? (
                       <div
-                        aria-label="QR code for Android app coming soon"
+                        aria-label="QR code for Smart Tools Android App"
                         className="h-full w-full [&>svg]:h-full [&>svg]:w-full"
                         dangerouslySetInnerHTML={{ __html: qrSvg }}
                       />
@@ -322,10 +325,10 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
                   </div>
                   <div className="max-w-[165px] space-y-1 pr-2">
                     <p className="text-xs font-bold text-[var(--text-primary)]">
-                      Scan with your phone to download
+                      Android App Coming Soon
                     </p>
                     <p className="text-[11px] leading-snug text-[var(--text-muted)]">
-                      Direct {ANDROID_APP_CONFIG.version} APK release installer for Android.
+                      Official APK installer &amp; Play Store release link at launch.
                     </p>
                   </div>
                 </div>
@@ -646,7 +649,7 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
               {ANDROID_APP_CONFIG.appName}
             </p>
             <p className="truncate text-[11px] text-[#0284C7] dark:text-[#38BDF8]">
-              Android APK · {ANDROID_APP_CONFIG.version}
+              Android APK · Coming Soon
             </p>
           </div>
           <button
@@ -654,7 +657,7 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
             onClick={onDownloadApk}
             className="vice-gradient-btn shrink-0 rounded-xl px-4 py-2 text-xs font-semibold text-white whitespace-nowrap cursor-pointer"
           >
-            Download App
+            Coming Soon
           </button>
         </div>
       </motion.div>
