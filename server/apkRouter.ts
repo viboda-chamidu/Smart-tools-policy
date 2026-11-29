@@ -110,25 +110,30 @@ async function resolvePrivateReleaseAsset(token: string): Promise<CachedAsset> {
 
 async function probePublicReleaseUrl(): Promise<URL | null> {
   try {
-    const mirrorRes = await fetch(PUBLIC_MIRROR_API_URL, {
-      headers: {
-        Accept: "application/vnd.github+json",
-        "User-Agent": "SmartTools-Release-Proxy",
-      },
-      signal: AbortSignal.timeout(5000),
-    });
+    const mirrorRes = await fetch(
+      `https://api.github.com/repos/${GITHUB_OWNER}/${PUBLIC_MIRROR_REPO}/releases?per_page=10`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          "User-Agent": "SmartTools-Release-Proxy",
+        },
+        signal: AbortSignal.timeout(5000),
+      }
+    );
     if (mirrorRes.ok) {
-      const mJson = (await mirrorRes.json()) as {
+      const releases = (await mirrorRes.json()) as Array<{
         assets?: Array<{ name?: string; browser_download_url?: string }>;
-      };
-      const assets = Array.isArray(mJson.assets) ? mJson.assets : [];
-      const apkAsset =
-        assets.find((a) => a.name === APK_FILENAME) ||
-        assets.find((a) => a.name?.toLowerCase().endsWith(".apk"));
-      const allowedMirror = isAllowedGitHubDownloadLocation(
-        apkAsset?.browser_download_url || null
-      );
-      if (allowedMirror) return allowedMirror;
+      }>;
+      for (const rel of Array.isArray(releases) ? releases : []) {
+        const assets = Array.isArray(rel.assets) ? rel.assets : [];
+        const apkAsset =
+          assets.find((a) => a.name === APK_FILENAME) ||
+          assets.find((a) => a.name?.toLowerCase().endsWith(".apk"));
+        const allowedMirror = isAllowedGitHubDownloadLocation(
+          apkAsset?.browser_download_url || null
+        );
+        if (allowedMirror) return allowedMirror;
+      }
     }
   } catch {
     // Ignore public mirror probe errors

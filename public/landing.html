@@ -925,8 +925,9 @@
 
       const SMART_TOOLS_APP_URL = "https://ais-pre-uc3h6os7xpel5fb2pwocpe-110575160280.asia-northeast1.run.app";
       const APK_FILENAME = "SmartTools-v1.0.2-release.apk";
-      const PUBLIC_MIRROR_RELEASE_API = "https://api.github.com/repos/viboda-chamidu/Smart-tools-policy/releases/tags/v1.0.2";
-      const PUBLIC_MIRROR_RELEASE_URL = "https://github.com/viboda-chamidu/Smart-tools-policy/releases/tag/v1.0.2";
+      const DIRECT_RELEASE_URL = "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk";
+      const PUBLIC_MIRROR_RELEASES_API = "https://api.github.com/repos/viboda-chamidu/Smart-tools-policy/releases?per_page=10";
+      const SOURCE_REPO_RELEASES_API = "https://api.github.com/repos/viboda-chamidu/Smart-tools-/releases?per_page=10";
       const isGithubPages = window.location.hostname.endsWith("github.io");
 
       const probeJson = async (url, timeoutMs = 4500) => {
@@ -943,37 +944,54 @@
         }
       };
 
-      let resolvedDirectApk = null;
-      const resolveDirectApkUrl = async () => {
-        if (resolvedDirectApk) return resolvedDirectApk;
-
-        // 1. Same-origin release proxy
-        if (!isGithubPages) {
-          const localStatus = await probeJson("/api/apk/status", 3000);
-          if (localStatus && localStatus.ready) {
-            resolvedDirectApk = { url: "/api/apk/download", source: "Server Proxy", sizeBytes: localStatus.sizeBytes || null };
-            return resolvedDirectApk;
+      const findApkInReleases = (releases) => {
+        if (!Array.isArray(releases)) return null;
+        for (const rel of releases) {
+          const assets = Array.isArray(rel?.assets) ? rel.assets : [];
+          const apk = assets.find((a) => typeof a?.name === "string" && a.name.toLowerCase().endsWith(".apk"));
+          if (apk && typeof apk.browser_download_url === "string") {
+            return {
+              url: apk.browser_download_url,
+              filename: apk.name || APK_FILENAME,
+              source: "GitHub Release CDN",
+              sizeBytes: apk.size || null,
+            };
           }
         }
-
-        // 2. Public mirror release in Smart-tools-policy
-        const mirrorRelease = await probeJson(PUBLIC_MIRROR_RELEASE_API, 4000);
-        if (mirrorRelease && Array.isArray(mirrorRelease.assets)) {
-          const apkAsset = mirrorRelease.assets.find((a) => typeof a?.name === "string" && a.name.toLowerCase().endsWith(".apk")) || mirrorRelease.assets[0];
-          if (apkAsset && typeof apkAsset.browser_download_url === "string") {
-            resolvedDirectApk = { url: apkAsset.browser_download_url, source: "Public CDN Release", sizeBytes: apkAsset.size || null };
-            return resolvedDirectApk;
-          }
-        }
-
-        // 3. Published Smart Tools backend proxy (accessible from GitHub Pages via CORS)
-        const remoteStatus = await probeJson(`${SMART_TOOLS_APP_URL}/api/apk/status`, 4500);
-        if (remoteStatus && remoteStatus.ready) {
-          resolvedDirectApk = { url: `${SMART_TOOLS_APP_URL}/api/apk/download`, source: "Smart Tools Cloud Proxy", sizeBytes: remoteStatus.sizeBytes || null };
-          return resolvedDirectApk;
-        }
-
         return null;
+      };
+
+      let resolvedDirectApk = null;
+      let resolvePromise = null;
+      const resolveDirectApkUrl = () => {
+        if (resolvedDirectApk) return Promise.resolve(resolvedDirectApk);
+        if (resolvePromise) return resolvePromise;
+
+        resolvePromise = (async () => {
+          const localCheck = !isGithubPages
+            ? probeJson("/api/apk/status", 2500).then((s) =>
+                s && s.ready ? { url: "/api/apk/download", filename: s.filename || APK_FILENAME, source: "Server Proxy", sizeBytes: s.sizeBytes || null } : null
+              )
+            : Promise.resolve(null);
+
+          const mirrorCheck = probeJson(PUBLIC_MIRROR_RELEASES_API, 3500).then(findApkInReleases);
+          const sourcePublicCheck = probeJson(SOURCE_REPO_RELEASES_API, 3500).then(findApkInReleases);
+          const remoteProxyCheck = probeJson(`${SMART_TOOLS_APP_URL}/api/apk/status`, 3500).then((s) =>
+            s && s.ready ? { url: `${SMART_TOOLS_APP_URL}/api/apk/download`, filename: s.filename || APK_FILENAME, source: "Smart Tools Cloud Proxy", sizeBytes: s.sizeBytes || null } : null
+          );
+
+          const [localHit, mirrorHit, sourceHit, remoteHit] = await Promise.all([
+            localCheck,
+            mirrorCheck,
+            sourcePublicCheck,
+            remoteProxyCheck,
+          ]);
+
+          resolvedDirectApk = localHit || mirrorHit || sourceHit || remoteHit || null;
+          return resolvedDirectApk;
+        })();
+
+        return resolvePromise;
       };
 
       // Desktop QR Code
@@ -988,69 +1006,40 @@
           background: "#FFFFFF",
         });
       };
-      renderApkQr(isGithubPages ? `${SMART_TOOLS_APP_URL}/api/apk/download` : `${window.location.origin}/api/apk/download`);
+      renderApkQr(isGithubPages ? DIRECT_RELEASE_URL : `${window.location.origin}/api/apk/download`);
       resolveDirectApkUrl().then((resolved) => {
         if (resolved && resolved.url) {
           renderApkQr(resolved.url.startsWith("/") ? `${window.location.origin}${resolved.url}` : resolved.url);
         }
       });
 
-      // APK Release Download Handler
-      const apkModal = document.getElementById("toolModalBackdrop");
-      const apkTitle = document.getElementById("modalTitle");
-      const apkSub = document.getElementById("modalSubtitle");
-      const apkBody = document.getElementById("modalBody");
-      const triggerDownloadLink = (href) => {
+      // Direct APK Download Handler (always starts download cleanly)
+      const triggerDownloadLink = (href, filename) => {
         const a = document.createElement("a");
         a.href = href;
-        a.download = APK_FILENAME;
+        a.download = filename || APK_FILENAME;
         a.rel = "noopener noreferrer";
         document.body.appendChild(a);
         a.click();
         a.remove();
       };
-      const showApkGuideModal = () => {
-        if (!apkModal || !apkTitle || !apkSub || !apkBody) return;
-        apkTitle.textContent = "Direct APK Download Setup";
-        apkSub.textContent = "SmartTools-v1.0.2-release.apk (144.6 MB)";
-        apkBody.replaceChildren();
-        const wrap = document.createElement("div");
-        wrap.className = "space-y-4 text-sm text-[var(--text-secondary)]";
-        const p1 = document.createElement("p");
-        p1.textContent = "To serve the 144.6 MB APK directly from this page while keeping the Smart-tools- source repository private, connect either option:";
-        const list = document.createElement("ol");
-        list.className = "list-decimal pl-5 space-y-2 text-xs leading-relaxed";
-        const li1 = document.createElement("li");
-        li1.textContent = "Public Release Mirror: Upload SmartTools-v1.0.2-release.apk to tag v1.0.2 under releases in viboda-chamidu/Smart-tools-policy (2 GB limit).";
-        const li2 = document.createElement("li");
-        li2.textContent = "AI Studio Cloud Proxy: Publish/Deploy in AI Studio so the live backend proxy serves signed direct download links.";
-        list.append(li1, li2);
-        const actions = document.createElement("div");
-        actions.className = "flex flex-wrap gap-3 pt-1";
-        const pubBtn = document.createElement("a");
-        pubBtn.href = PUBLIC_MIRROR_RELEASE_URL;
-        pubBtn.target = "_blank";
-        pubBtn.rel = "noopener noreferrer";
-        pubBtn.className = "vice-gradient-btn inline-flex items-center rounded-xl px-4 py-2.5 text-xs font-semibold text-white";
-        pubBtn.textContent = "Open Public Releases Page";
-        actions.appendChild(pubBtn);
-        wrap.append(p1, list, actions);
-        apkBody.appendChild(wrap);
-        apkModal.classList.remove("hidden");
-      };
 
       document.querySelectorAll("[data-apk-download]").forEach((btn) => {
         btn.addEventListener("click", async () => {
+          if (resolvedDirectApk && resolvedDirectApk.url) {
+            triggerDownloadLink(resolvedDirectApk.url, resolvedDirectApk.filename);
+            return;
+          }
           const origHtml = btn.innerHTML;
           btn.setAttribute("disabled", "true");
-          btn.style.opacity = "0.75";
+          btn.style.opacity = "0.8";
           try {
             const resolved = await resolveDirectApkUrl();
             if (resolved && resolved.url) {
-              triggerDownloadLink(resolved.url);
+              triggerDownloadLink(resolved.url, resolved.filename);
               return;
             }
-            showApkGuideModal();
+            triggerDownloadLink(DIRECT_RELEASE_URL, APK_FILENAME);
           } finally {
             btn.removeAttribute("disabled");
             btn.style.opacity = "";
