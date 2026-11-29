@@ -6,9 +6,11 @@ import type { ReadableStream as NodeWebReadableStream } from "stream/web";
 
 const GITHUB_OWNER = "viboda-chamidu";
 const GITHUB_REPO = "Smart-tools-";
+const PUBLIC_MIRROR_REPO = "Smart-tools-policy";
 const RELEASE_TAG = "v1.0.2";
 const APK_FILENAME = "SmartTools-v1.0.2-release.apk";
 const DIRECT_RELEASE_URL = `https://github.com/${GITHUB_OWNER}/${GITHUB_REPO}/releases/download/${RELEASE_TAG}/${APK_FILENAME}`;
+const PUBLIC_MIRROR_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${PUBLIC_MIRROR_REPO}/releases/tags/${RELEASE_TAG}`;
 const RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases/tags/${RELEASE_TAG}`;
 const PLAY_STORE_ASSETS_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/contents/play-store-assets?ref=main`;
 const PUBLIC_ASSETS_DIR = path.resolve(process.cwd(), "public", "play-store-assets");
@@ -107,6 +109,31 @@ async function resolvePrivateReleaseAsset(token: string): Promise<CachedAsset> {
 }
 
 async function probePublicReleaseUrl(): Promise<URL | null> {
+  try {
+    const mirrorRes = await fetch(PUBLIC_MIRROR_API_URL, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        "User-Agent": "SmartTools-Release-Proxy",
+      },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (mirrorRes.ok) {
+      const mJson = (await mirrorRes.json()) as {
+        assets?: Array<{ name?: string; browser_download_url?: string }>;
+      };
+      const assets = Array.isArray(mJson.assets) ? mJson.assets : [];
+      const apkAsset =
+        assets.find((a) => a.name === APK_FILENAME) ||
+        assets.find((a) => a.name?.toLowerCase().endsWith(".apk"));
+      const allowedMirror = isAllowedGitHubDownloadLocation(
+        apkAsset?.browser_download_url || null
+      );
+      if (allowedMirror) return allowedMirror;
+    }
+  } catch {
+    // Ignore public mirror probe errors
+  }
+
   try {
     const probeRes = await fetch(DIRECT_RELEASE_URL, {
       method: "HEAD",

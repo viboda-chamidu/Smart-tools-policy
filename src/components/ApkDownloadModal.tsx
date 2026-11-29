@@ -128,12 +128,12 @@ export function ApkDownloadModal({
                 <>
                   <div className="rounded-2xl border liquid-glass-subtle p-4 space-y-2">
                     <p className="font-semibold text-[var(--text-primary)]">
-                      Your APK download has started.
+                      Your direct APK download has started.
                     </p>
                     <p className="text-xs leading-relaxed">
                       {status.mode === "token"
-                        ? "Served securely via the server-side release proxy so your private repository credentials never leave the backend."
-                        : "Fetched directly from the GitHub release endpoint."}
+                        ? "Downloaded directly from the Smart Tools release mirror."
+                        : "Fetched directly from the public release endpoint."}
                     </p>
                   </div>
 

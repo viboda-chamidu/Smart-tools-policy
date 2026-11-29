@@ -47,6 +47,8 @@ export interface MediaMetadata {
   estimatedSourceMb?: number | null;
   authRequired?: boolean;
   isDemoMode: boolean;
+  isFallback?: boolean;
+  fallbackReason?: string;
 }
 
 export interface DownloadProgress {
@@ -67,6 +69,20 @@ export interface YtDlpStatus {
   wrapper?: string;
   source?: string;
   error?: string;
+  statusCode?: number;
+  unreachable?: boolean;
+}
+
+export class BackendProxyError extends Error {
+  statusCode?: number;
+  unreachable: boolean;
+
+  constructor(message: string, opts?: { statusCode?: number; unreachable?: boolean }) {
+    super(message);
+    this.name = "BackendProxyError";
+    this.statusCode = opts?.statusCode;
+    this.unreachable = Boolean(opts?.unreachable);
+  }
 }
 
 export const VIDEO_PRESETS: QualityPreset[] = [
@@ -153,38 +169,324 @@ function buildCredentialHeaders(credentials?: DownloaderCredentials): Record<str
   return headers;
 }
 
+function isProxyFailureStatus(status: number): boolean {
+  return status === 404 || status >= 500;
+}
+
+function formatProxyErrorMessage(status: number, jsonError?: string): string {
+  if (status === 404) {
+    return "Media backend proxy returned HTTP 404 (endpoint unavailable).";
+  }
+  if (status >= 500) {
+    return jsonError && !/<!doctype|<html/i.test(jsonError)
+      ? `Media server error (HTTP ${status}): ${jsonError}`
+      : `Media backend server encountered an internal error (HTTP ${status}).`;
+  }
+  return jsonError || `Request failed (HTTP ${status}).`;
+}
+
+async function fetchWithTimeout(
+  url: string,
+  init?: RequestInit,
+  timeoutMs = 15000
+): Promise<Response> {
+  if (init?.signal) {
+    return fetch(url, init);
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function parseJsonSafe<T = Record<string, unknown>>(res: Response): Promise<T | null> {
+  const contentType = res.headers.get("content-type") || "";
+  const text = await res.text();
+  if (!text.trim()) return null;
+  if (!contentType.includes("application/json") && /^[\s]*</.test(text)) {
+    return null;
+  }
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchExternalJson<T>(url: string, timeoutMs = 4500): Promise<T | null> {
+  try {
+    const res = await fetchWithTimeout(url, { cache: "no-store" }, timeoutMs);
+    if (!res.ok) return null;
+    return await parseJsonSafe<T>(res);
+  } catch {
+    return null;
+  }
+}
+
+function formatDurationSeconds(sec?: number): string {
+  if (!sec || !Number.isFinite(sec) || sec <= 0) return "Ready";
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
 export async function getYtDlpStatus(): Promise<YtDlpStatus> {
   try {
-    const res = await fetch(endpoint("/api/ytdlp/status"));
-    if (!res.ok) {
-      return { available: false, error: `Status ${res.status}` };
+    const res = await fetchWithTimeout(endpoint("/api/ytdlp/status"), undefined, 7000);
+    const payload = await parseJsonSafe<YtDlpStatus>(res);
+    if (!res.ok || !payload) {
+      const unreachable = isProxyFailureStatus(res.status) || !payload;
+      return {
+        available: false,
+        statusCode: res.status,
+        unreachable,
+        error: formatProxyErrorMessage(res.status, payload?.error),
+      };
     }
-    return (await res.json()) as YtDlpStatus;
+    return {
+      ...payload,
+      statusCode: res.status,
+      unreachable: !payload.available,
+    };
   } catch (err: unknown) {
+    const isAbort = err instanceof DOMException && err.name === "AbortError";
     return {
       available: false,
-      error: err instanceof Error ? err.message : "Unable to reach media wrapper.",
+      unreachable: true,
+      error: isAbort
+        ? "Media backend proxy timed out and appears unreachable."
+        : "Unable to reach the media backend proxy.",
     };
   }
 }
 
 export async function uploadSessionCookies(cookiesText: string): Promise<string> {
-  const res = await fetch(endpoint("/api/ytdlp/session-cookies"), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ cookiesText }),
-  });
-  const data = await res.json();
-  if (!res.ok || !data.sessionId) {
-    throw new Error(data?.error || "Could not store browser session cookies.");
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(endpoint("/api/ytdlp/session-cookies"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cookiesText }),
+    });
+  } catch {
+    throw new BackendProxyError("Unable to reach backend proxy while saving cookies.", {
+      unreachable: true,
+    });
+  }
+  const data = await parseJsonSafe<{ sessionId?: string; error?: string }>(res);
+  if (!res.ok || !data?.sessionId) {
+    throw new BackendProxyError(
+      formatProxyErrorMessage(res.status, data?.error) ||
+        "Could not store browser session cookies.",
+      {
+        statusCode: res.status,
+        unreachable: isProxyFailureStatus(res.status),
+      }
+    );
   }
   return String(data.sessionId);
 }
 
 export async function clearSessionCookies(sessionId: string): Promise<void> {
-  await fetch(endpoint(`/api/ytdlp/session-cookies/${encodeURIComponent(sessionId)}`), {
-    method: "DELETE",
-  });
+  try {
+    await fetchWithTimeout(
+      endpoint(`/api/ytdlp/session-cookies/${encodeURIComponent(sessionId)}`),
+      { method: "DELETE" },
+      5000
+    );
+  } catch {
+    // Ignore cleanup errors when server is unreachable
+  }
+}
+
+export interface MediaSearchResult {
+  id: string;
+  url: string;
+  title: string;
+  creator: string;
+  duration: string;
+  views: string;
+  platform: string;
+  thumbnailUrl: string;
+}
+
+export interface MediaSearchResponse {
+  results: MediaSearchResult[];
+  fromFallback: boolean;
+  fallbackReason?: string;
+}
+
+export function isProbablyMediaUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (/^https?:\/\//i.test(trimmed)) return true;
+  return /^(?:www\.)?(youtube\.com|youtu\.be|vimeo\.com|soundcloud\.com|tiktok\.com|instagram\.com|x\.com|twitter\.com|commons\.wikimedia\.org)\//i.test(
+    trimmed
+  );
+}
+
+async function searchMediaFallbackPublic(query: string): Promise<MediaSearchResult[]> {
+  const pipedMirrors = [
+    "https://pipedapi.kavin.rocks",
+    "https://pipedapi.adminforge.de",
+    "https://api.piped.private.coffee",
+  ];
+  for (const mirror of pipedMirrors) {
+    const data = await fetchExternalJson<{
+      items?: Array<{
+        url?: string;
+        title?: string;
+        uploaderName?: string;
+        duration?: number;
+        thumbnail?: string;
+      }>;
+    }>(`${mirror}/search?q=${encodeURIComponent(query)}&filter=all`, 4000);
+    const list = Array.isArray(data?.items) ? data.items : [];
+    const mapped = list
+      .filter((it) => it && it.url && it.title)
+      .slice(0, 8)
+      .map((it, idx) => ({
+        id: `fallback_piped_${idx}_${Date.now()}`,
+        url: it.url!.startsWith("http")
+          ? it.url!
+          : `https://www.youtube.com${it.url!.startsWith("/") ? "" : "/"}${it.url}`,
+        title: it.title!,
+        creator: it.uploaderName || "YouTube",
+        duration: formatDurationSeconds(it.duration),
+        views: "Public Search Mirror",
+        platform: "YouTube",
+        thumbnailUrl: it.thumbnail || "",
+      }));
+    if (mapped.length > 0) return mapped;
+  }
+
+  const wiki = await fetchExternalJson<{
+    query?: { search?: Array<{ title?: string }> };
+  }>(
+    `https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srlimit=6&format=json&origin=*&srsearch=${encodeURIComponent(query)}`,
+    4500
+  );
+  const wikiHits = Array.isArray(wiki?.query?.search) ? wiki.query.search : [];
+  return wikiHits.map((h, idx) => ({
+    id: `fallback_wiki_${idx}_${Date.now()}`,
+    url: `https://commons.wikimedia.org/wiki/${encodeURIComponent(
+      String(h.title || "").replace(/ /g, "_")
+    )}`,
+    title: String(h.title || "").replace(/^File:/i, ""),
+    creator: "Wikimedia Commons",
+    duration: "Open Media",
+    views: "Public Archive",
+    platform: "Wikimedia",
+    thumbnailUrl: "",
+  }));
+}
+
+async function inspectMetadataFallbackPublic(
+  url: string,
+  reason: string
+): Promise<MediaMetadata | null> {
+  const plat = detectPlatform(url);
+  if (/vimeo\.com/i.test(url)) {
+    const vimeo = await fetchExternalJson<{
+      title?: string;
+      author_name?: string;
+      duration?: number;
+      thumbnail_url?: string;
+    }>(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`, 4500);
+    if (vimeo?.title) {
+      return {
+        id: `fallback_vimeo_${Date.now()}`,
+        url,
+        platform: "Vimeo",
+        title: vimeo.title,
+        creator: vimeo.author_name || "Vimeo Creator",
+        duration: formatDurationSeconds(vimeo.duration),
+        views: "Fallback Preview",
+        publishedAt: "oEmbed",
+        thumbnailUrl: vimeo.thumbnail_url || "",
+        isDemoMode: false,
+        isFallback: true,
+        fallbackReason: reason,
+      };
+    }
+  }
+
+  const noembed = await fetchExternalJson<{
+    title?: string;
+    author_name?: string;
+    provider_name?: string;
+    thumbnail_url?: string;
+  }>(`https://noembed.com/embed?url=${encodeURIComponent(url)}`, 4500);
+  if (noembed?.title) {
+    return {
+      id: `fallback_noembed_${Date.now()}`,
+      url,
+      platform: noembed.provider_name || plat,
+      title: noembed.title,
+      creator: noembed.author_name || plat,
+      duration: "Preview Ready",
+      views: "Fallback Preview",
+      publishedAt: "Public oEmbed",
+      thumbnailUrl: noembed.thumbnail_url || "",
+      isDemoMode: false,
+      isFallback: true,
+      fallbackReason: reason,
+    };
+  }
+
+  return null;
+}
+
+export async function searchMediaQueries(query: string): Promise<MediaSearchResponse> {
+  const clean = query.trim();
+  if (!clean) return { results: [], fromFallback: false };
+
+  let proxyReason: string | null = null;
+  let proxyStatusCode: number | undefined;
+  try {
+    const res = await fetchWithTimeout(
+      endpoint(`/api/ytdlp/v1/search?${new URLSearchParams({ q: clean }).toString()}`),
+      undefined,
+      15000
+    );
+    const payload = await parseJsonSafe<{ results?: MediaSearchResult[]; error?: string }>(res);
+    if (res.ok && payload && Array.isArray(payload.results)) {
+      return { results: payload.results, fromFallback: false };
+    }
+    if (!isProxyFailureStatus(res.status) && payload?.error) {
+      throw new BackendProxyError(payload.error, {
+        statusCode: res.status,
+        unreachable: false,
+      });
+    }
+    proxyStatusCode = res.status;
+    proxyReason = formatProxyErrorMessage(res.status, payload?.error);
+  } catch (err: unknown) {
+    if (err instanceof BackendProxyError && !err.unreachable) {
+      throw err;
+    }
+    proxyReason =
+      err instanceof DOMException && err.name === "AbortError"
+        ? "Media backend search timed out."
+        : "Media backend proxy is currently unreachable.";
+  }
+
+  // Fallback when proxy returned 404/500 or was unreachable
+  const fallbackResults = await searchMediaFallbackPublic(clean);
+  if (fallbackResults.length > 0) {
+    return {
+      results: fallbackResults,
+      fromFallback: true,
+      fallbackReason: proxyReason || "Using public search fallback while media proxy is offline.",
+    };
+  }
+
+  throw new BackendProxyError(
+    proxyReason || "Media backend proxy is unreachable and public search mirrors returned no matches.",
+    { statusCode: proxyStatusCode, unreachable: true }
+  );
 }
 
 export async function fetchMediaMetadata(
@@ -194,50 +496,86 @@ export async function fetchMediaMetadata(
   const trimmed = url.trim();
   const hasMultilineCookies = Boolean(credentials?.cookiesInput?.includes("\n"));
 
-  const response = await fetch(
-    hasMultilineCookies
-      ? endpoint("/api/ytdlp/info")
-      : endpoint(
-          `/api/ytdlp/v1/info?${new URLSearchParams({
-            url: trimmed,
-            ...(credentials?.cookieSessionId
-              ? { cookieSessionId: credentials.cookieSessionId }
-              : {}),
-            ...(credentials?.cookiesInput?.trim()
-              ? { cookiesInput: credentials.cookiesInput.trim() }
-              : {}),
-            ...(credentials?.cookiesMode
-              ? { cookiesMode: credentials.cookiesMode }
-              : {}),
-          }).toString()}`
-        ),
-    {
-      method: hasMultilineCookies ? "POST" : "GET",
-      headers: {
-        ...(hasMultilineCookies ? { "Content-Type": "application/json" } : {}),
-        ...buildCredentialHeaders(credentials),
-      },
-      body: hasMultilineCookies
-        ? JSON.stringify({
-            url: trimmed,
-            cookieSessionId: credentials?.cookieSessionId || undefined,
-            cookiesInput: credentials?.cookiesInput?.trim(),
-            cookiesMode: credentials?.cookiesMode || "auto",
-          })
-        : undefined,
-    }
-  );
+  let proxyReason: string | null = null;
+  let proxyStatusCode: number | undefined;
 
-  const payload = await response.json();
-  if (!response.ok) {
-    throw new Error(payload?.error || `Metadata fetch failed (${response.status})`);
+  try {
+    const response = await fetchWithTimeout(
+      hasMultilineCookies
+        ? endpoint("/api/ytdlp/info")
+        : endpoint(
+            `/api/ytdlp/v1/info?${new URLSearchParams({
+              url: trimmed,
+              ...(credentials?.cookieSessionId
+                ? { cookieSessionId: credentials.cookieSessionId }
+                : {}),
+              ...(credentials?.cookiesInput?.trim()
+                ? { cookiesInput: credentials.cookiesInput.trim() }
+                : {}),
+              ...(credentials?.cookiesMode
+                ? { cookiesMode: credentials.cookiesMode }
+                : {}),
+            }).toString()}`
+          ),
+      {
+        method: hasMultilineCookies ? "POST" : "GET",
+        headers: {
+          ...(hasMultilineCookies ? { "Content-Type": "application/json" } : {}),
+          ...buildCredentialHeaders(credentials),
+        },
+        body: hasMultilineCookies
+          ? JSON.stringify({
+              url: trimmed,
+              cookieSessionId: credentials?.cookieSessionId || undefined,
+              cookiesInput: credentials?.cookiesInput?.trim(),
+              cookiesMode: credentials?.cookiesMode || "auto",
+            })
+          : undefined,
+      },
+      18000
+    );
+
+    const payload = await parseJsonSafe<MediaMetadata & { error?: string }>(response);
+    if (response.ok && payload && payload.title) {
+      return {
+        ...payload,
+        platform: payload.platform || detectPlatform(trimmed),
+        isDemoMode: false,
+        isFallback: false,
+      };
+    }
+
+    if (!isProxyFailureStatus(response.status) && payload?.error) {
+      throw new BackendProxyError(payload.error, {
+        statusCode: response.status,
+        unreachable: false,
+      });
+    }
+
+    proxyStatusCode = response.status;
+    proxyReason = formatProxyErrorMessage(response.status, payload?.error);
+  } catch (err: unknown) {
+    if (err instanceof BackendProxyError && !err.unreachable) {
+      throw err;
+    }
+    proxyReason =
+      err instanceof DOMException && err.name === "AbortError"
+        ? "Media backend metadata request timed out."
+        : "Media backend proxy is unreachable.";
   }
 
-  return {
-    ...payload,
-    platform: payload.platform || detectPlatform(trimmed),
-    isDemoMode: false,
-  };
+  const fallbackMeta = await inspectMetadataFallbackPublic(
+    trimmed,
+    proxyReason || "Loaded via public fallback metadata service."
+  );
+  if (fallbackMeta) {
+    return fallbackMeta;
+  }
+
+  throw new BackendProxyError(
+    proxyReason || "Unable to reach the media backend proxy to inspect this URL.",
+    { statusCode: proxyStatusCode, unreachable: true }
+  );
 }
 
 export async function startMediaDownload(
@@ -261,26 +599,48 @@ export async function startMediaDownload(
     stage: "resolving",
   });
 
-  const startRes = await fetch(endpoint("/api/ytdlp/v1/jobs"), {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      ...buildCredentialHeaders(params.credentials),
-    },
-    body: JSON.stringify({
-      url: params.url,
-      presetId: params.preset.id,
-      flags: params.flags,
-      cookieSessionId: params.credentials?.cookieSessionId || undefined,
-      cookiesInput: params.credentials?.cookiesInput?.trim() || undefined,
-      cookiesMode: params.credentials?.cookiesMode || "auto",
-    }),
-    signal,
-  });
+  let startRes: Response;
+  try {
+    startRes = await fetchWithTimeout(
+      endpoint("/api/ytdlp/v1/jobs"),
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          ...buildCredentialHeaders(params.credentials),
+        },
+        body: JSON.stringify({
+          url: params.url,
+          presetId: params.preset.id,
+          flags: params.flags,
+          cookieSessionId: params.credentials?.cookieSessionId || undefined,
+          cookiesInput: params.credentials?.cookiesInput?.trim() || undefined,
+          cookiesMode: params.credentials?.cookiesMode || "auto",
+        }),
+        signal,
+      },
+      15000
+    );
+  } catch (err: unknown) {
+    if (err instanceof DOMException && err.name === "AbortError" && signal?.aborted) {
+      throw new Error("Download cancelled");
+    }
+    throw new BackendProxyError(
+      "Cannot reach the media download server. Please check your connection or retry once the server is online.",
+      { unreachable: true }
+    );
+  }
 
-  const startPayload = await startRes.json();
-  if (!startRes.ok || !startPayload.jobId) {
-    throw new Error(startPayload?.error || "Could not start download job.");
+  const startPayload = await parseJsonSafe<{ jobId?: string; error?: string }>(startRes);
+  if (!startRes.ok || !startPayload?.jobId) {
+    throw new BackendProxyError(
+      formatProxyErrorMessage(startRes.status, startPayload?.error) ||
+        "Could not start download job.",
+      {
+        statusCode: startRes.status,
+        unreachable: isProxyFailureStatus(startRes.status) || !startPayload,
+      }
+    );
   }
 
   const jobId = String(startPayload.jobId);
@@ -347,12 +707,25 @@ export async function startMediaDownload(
               reject(new Error("Download cancelled"));
               return;
             }
-            const jobRes = await fetch(endpoint(`/api/ytdlp/v1/jobs/${jobId}`), {
-              signal,
-            });
-            const jobData = (await jobRes.json()) as DownloadProgress & {
-              error?: string;
-            };
+            const jobRes = await fetchWithTimeout(
+              endpoint(`/api/ytdlp/v1/jobs/${jobId}`),
+              { signal },
+              8000
+            );
+            const jobData = await parseJsonSafe<DownloadProgress & { error?: string }>(jobRes);
+            if (!jobRes.ok || !jobData) {
+              settled = true;
+              reject(
+                new BackendProxyError(
+                  formatProxyErrorMessage(jobRes.status, jobData?.error),
+                  {
+                    statusCode: jobRes.status,
+                    unreachable: isProxyFailureStatus(jobRes.status) || !jobData,
+                  }
+                )
+              );
+              return;
+            }
             const resolvedUrl = jobData.downloadUrl
               ? endpoint(jobData.downloadUrl)
               : undefined;
@@ -378,7 +751,14 @@ export async function startMediaDownload(
         } catch (pollErr) {
           if (!settled) {
             settled = true;
-            reject(pollErr);
+            reject(
+              pollErr instanceof BackendProxyError
+                ? pollErr
+                : new BackendProxyError(
+                    "Lost connection to the media backend proxy during transfer.",
+                    { unreachable: true }
+                  )
+            );
           }
         }
       };

@@ -126,10 +126,10 @@ export function SmartToolsShowcase({
   return (
     <section id="tools" className="mx-auto max-w-[1200px] px-6 py-20">
       <motion.div
-        initial={{ opacity: 0, y: 18 }}
+        initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        viewport={{ once: true, amount: "some" }}
+        transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
         className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between"
       >
         <div className="max-w-2xl space-y-2.5">
@@ -208,9 +208,9 @@ export function SmartToolsShowcase({
               layoutId={`tool-shell-${tool.id}`}
               type="button"
               onClick={() => onSelectTool(tool.id)}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
+              initial={{ opacity: 0, y: 24, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{
                 layout: { type: "spring", stiffness: 320, damping: 30, mass: 0.85 },
                 opacity: { duration: 0.32, delay: index * 0.04 },

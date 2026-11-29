@@ -2,9 +2,12 @@ import express from "express";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { spawn } from "child_process";
+import { execFile, spawn } from "child_process";
+import { promisify } from "util";
 import { fileURLToPath } from "url";
 import YTDlpWrapModule, { type Progress } from "yt-dlp-wrap";
+
+const execFileAsync = promisify(execFile);
 
 const YTDlpWrap =
   (YTDlpWrapModule as unknown as { default?: typeof YTDlpWrapModule }).default ??
@@ -122,18 +125,20 @@ function resolveCredentialArgs(options: {
   return { args: [] };
 }
 
-function isYouTubeBotBlockError(raw: string): boolean {
+function isYouTubeBotBlockError(raw: string, url = ""): boolean {
   const lower = raw.toLowerCase();
-  return (
+  if (
     lower.includes("sign in to confirm you’re not a bot") ||
-    lower.includes("sign in to confirm you're not a bot") ||
-    lower.includes("use --cookies") ||
-    lower.includes("login_required")
-  );
+    lower.includes("sign in to confirm you're not a bot")
+  ) {
+    return true;
+  }
+  const isYt = Boolean(url && extractYouTubeId(url));
+  return isYt && (lower.includes("use --cookies") || lower.includes("login_required"));
 }
 
-function sanitizeMediaError(raw: string): string {
-  if (isYouTubeBotBlockError(raw)) {
+function sanitizeMediaError(raw: string, url = ""): string {
+  if (isYouTubeBotBlockError(raw, url)) {
     return "YouTube restricted direct stream access for this video. Try again or add session cookies in Cookies & Settings for age-restricted/private videos.";
   }
   const errorLine = raw
@@ -358,6 +363,135 @@ async function fetchYouTubeOEmbedFallback(validUrl: string) {
     authRequired: true,
     isDemoMode: false,
   };
+}
+
+async function fetchVimeoOEmbedFallback(validUrl: string) {
+  try {
+    const u = new URL(validUrl);
+    if (!u.hostname.toLowerCase().includes("vimeo.com")) return null;
+    const res = await fetch(
+      `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(validUrl)}`,
+      { signal: AbortSignal.timeout(7000) }
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      video_id?: number | string;
+      title?: string;
+      author_name?: string;
+      duration?: number;
+      thumbnail_url?: string;
+    };
+    return {
+      id: String(data.video_id || `vimeo_${Date.now()}`),
+      url: validUrl,
+      platform: "Vimeo",
+      title: data.title || "Vimeo Video",
+      creator: data.author_name || "Vimeo Creator",
+      duration: formatDuration(data.duration),
+      views: "Stream Ready",
+      publishedAt: "Vimeo",
+      thumbnailUrl: data.thumbnail_url || "",
+      estimatedSourceMb: null,
+      authRequired: false,
+      isDemoMode: false,
+    };
+  } catch {
+    return null;
+  }
+}
+
+interface MediaSearchResultItem {
+  id: string;
+  url: string;
+  title: string;
+  creator: string;
+  duration: string;
+  views: string;
+  platform: string;
+  thumbnailUrl: string;
+}
+
+async function runYtDlpFlatSearch(
+  rawQuery: string,
+  limit = 8
+): Promise<MediaSearchResultItem[]> {
+  await getYtDlpWrapper();
+  const safeQuery = rawQuery.replace(/[\r\n\0]+/g, " ").replace(/^-+/, "").trim().slice(0, 120);
+  if (!safeQuery) return [];
+
+  const runFlat = async (
+    prefix: "ytsearch" | "scsearch",
+    platformLabel: string
+  ): Promise<MediaSearchResultItem[]> => {
+    try {
+      const { stdout } = await execFileAsync(
+        YTDLP_BIN_LOCAL,
+        [
+          "--flat-playlist",
+          "--dump-single-json",
+          "--no-warnings",
+          `${prefix}${limit}:${safeQuery}`,
+        ],
+        {
+          timeout: 15000,
+          maxBuffer: 4 * 1024 * 1024,
+        }
+      );
+      const parsed = JSON.parse(stdout || "{}") as {
+        entries?: Array<{
+          id?: string;
+          url?: string;
+          webpage_url?: string;
+          title?: string;
+          uploader?: string;
+          channel?: string;
+          duration?: number;
+          duration_string?: string;
+          view_count?: number;
+          thumbnail?: string;
+          thumbnails?: Array<{ url?: string }>;
+        }>;
+      };
+      const entries = Array.isArray(parsed.entries) ? parsed.entries : [];
+      return entries
+        .map((e): MediaSearchResultItem | null => {
+          const itemUrl =
+            e.webpage_url ||
+            e.url ||
+            (prefix === "ytsearch" && e.id
+              ? `https://www.youtube.com/watch?v=${e.id}`
+              : "");
+          if (!itemUrl || !e.title) return null;
+          const thumbList = Array.isArray(e.thumbnails) ? e.thumbnails : [];
+          const bestThumb =
+            e.thumbnail ||
+            thumbList[thumbList.length - 1]?.url ||
+            (prefix === "ytsearch" && e.id
+              ? `https://i.ytimg.com/vi/${e.id}/hqdefault.jpg`
+              : "");
+          return {
+            id: e.id || itemUrl,
+            url: itemUrl,
+            title: e.title,
+            creator: e.channel || e.uploader || platformLabel,
+            duration: e.duration_string || formatDuration(e.duration),
+            views:
+              typeof e.view_count === "number"
+                ? `${e.view_count.toLocaleString()} views`
+                : "Stream Ready",
+            platform: platformLabel,
+            thumbnailUrl: bestThumb,
+          };
+        })
+        .filter((x): x is MediaSearchResultItem => x !== null);
+    } catch {
+      return [];
+    }
+  };
+
+  const ytResults = await runFlat("ytsearch", "YouTube");
+  if (ytResults.length > 0) return ytResults;
+  return await runFlat("scsearch", "SoundCloud");
 }
 
 function detectPlatformServer(rawUrl: string): string {
@@ -633,7 +767,7 @@ export function createYtDlpRouter(): express.Router {
       const rawMsg =
         err instanceof Error ? err.message : "Failed to inspect media URL.";
 
-      if (isYouTubeBotBlockError(rawMsg) && extractYouTubeId(validUrl)) {
+      if (isYouTubeBotBlockError(rawMsg, validUrl) && extractYouTubeId(validUrl)) {
         const pipedMeta = await fetchYouTubeViaPipedMetadata(validUrl);
         if (pipedMeta) {
           return res.json(pipedMeta);
@@ -644,7 +778,14 @@ export function createYtDlpRouter(): express.Router {
         }
       }
 
-      const clean = sanitizeMediaError(rawMsg);
+      if (validUrl.toLowerCase().includes("vimeo.com")) {
+        const vimeoFallback = await fetchVimeoOEmbedFallback(validUrl);
+        if (vimeoFallback) {
+          return res.json(vimeoFallback);
+        }
+      }
+
+      const clean = sanitizeMediaError(rawMsg, validUrl);
       console.error("[/api/ytdlp/info] Error:", clean);
       return res.status(422).json({ error: clean });
     } finally {
@@ -683,6 +824,23 @@ export function createYtDlpRouter(): express.Router {
       res
     )
   );
+
+  const handleSearch = async (rawQ: unknown, res: express.Response) => {
+    const query = typeof rawQ === "string" ? rawQ.trim() : "";
+    if (!query) {
+      return res.status(400).json({ error: "Enter a video or song name to search." });
+    }
+    try {
+      const results = await runYtDlpFlatSearch(query, 8);
+      return res.json({ query, results });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Media search failed.";
+      return res.status(500).json({ error: msg });
+    }
+  };
+
+  router.post("/search", (req, res) => handleSearch(req.body?.query ?? req.body?.q, res));
+  router.get("/v1/search", (req, res) => handleSearch(req.query?.q ?? req.query?.query, res));
 
   const handleCreateJob = async (req: express.Request, res: express.Response) => {
     const validUrl = validateHttpUrl(req.body?.url);

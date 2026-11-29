@@ -145,11 +145,12 @@
     .vice-gradient-border:hover::before { opacity: 1; }
 
     .liquid-glass {
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 48%, rgba(255, 255, 255, 0.12) 100%), var(--bg-glass);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 48%, rgba(255, 255, 255, 0.14) 100%), var(--bg-glass);
       border-color: var(--liquid-border);
-      backdrop-filter: blur(26px) saturate(190%);
-      -webkit-backdrop-filter: blur(26px) saturate(190%);
+      backdrop-filter: blur(12px) saturate(155%);
+      -webkit-backdrop-filter: blur(12px) saturate(155%);
       box-shadow: var(--liquid-shadow);
+      transform: translateZ(0);
       transition: box-shadow 220ms cubic-bezier(0.16, 1, 0.3, 1), border-color 220ms cubic-bezier(0.16, 1, 0.3, 1), transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .liquid-glass:hover {
@@ -157,11 +158,12 @@
       border-color: var(--liquid-highlight);
     }
     .liquid-glass-subtle {
-      background: linear-gradient(150deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 60%), var(--bg-glass-subtle);
+      background: linear-gradient(150deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.04) 60%), var(--bg-glass-subtle);
       border-color: var(--liquid-border);
-      backdrop-filter: blur(18px) saturate(175%);
-      -webkit-backdrop-filter: blur(18px) saturate(175%);
+      backdrop-filter: blur(8px) saturate(145%);
+      -webkit-backdrop-filter: blur(8px) saturate(145%);
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 28px -14px rgba(15, 23, 42, 0.18);
+      transform: translateZ(0);
       transition: box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
     }
     .dark .liquid-glass-subtle {
@@ -169,12 +171,26 @@
     }
     .liquid-glass-subtle:hover { border-color: var(--liquid-highlight); }
 
+    #auroraCanvas {
+      contain: strict;
+      transform: translateZ(0);
+    }
+
     .reveal {
       opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translate3d(0, 28px, 0) scale(0.985);
+      will-change: opacity, transform;
+      transition: opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1), transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .reveal.is-visible { opacity: 1; transform: translateY(0); }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    .tool-card.reveal:nth-child(2) { transition-delay: 55ms; }
+    .tool-card.reveal:nth-child(3) { transition-delay: 90ms; }
+    .tool-card.reveal:nth-child(4) { transition-delay: 130ms; }
+    .tool-card.reveal:nth-child(5) { transition-delay: 165ms; }
+    .tool-card.reveal:nth-child(6) { transition-delay: 205ms; }
 
     @keyframes apple-wave-bar { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
     @keyframes apple-aperture-ring { 0%, 100% { transform: scale(1) rotate(0deg); } 50% { transform: scale(0.88) rotate(18deg); } }
@@ -200,7 +216,7 @@
   </style>
 </head>
 <body class="min-h-screen bg-[var(--bg-canvas)] text-[var(--text-primary)] antialiased transition-colors duration-200 selection:bg-[#FF2A85]/20 selection:text-[#FF2A85]">
-  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full" style="position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;"></canvas>
+  <canvas id="auroraCanvas" aria-hidden="true" class="fixed inset-0 pointer-events-none z-0 w-full h-full"></canvas>
 
   <!-- 3-Zone Top Navigation Bar -->
   <header class="sticky top-0 z-40 w-full liquid-glass border-b border-[var(--border-subtle)]">
@@ -536,7 +552,7 @@
       </div>
 
       <div id="toolsGrid" class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
-        <button type="button" data-tool="qr-studio" data-category="Files" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="qr-studio" data-category="Files" data-span="md:col-span-2" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-xs font-bold text-[#0284C7] dark:bg-sky-950/70 dark:text-sky-300">QR</span>
@@ -548,7 +564,7 @@
           <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Vector Engine · Offline Ready</div>
         </button>
 
-        <button type="button" data-tool="image-compressor" data-category="Media" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="image-compressor" data-category="Media" data-span="md:col-span-1" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-pink-50 text-xs font-bold text-[#DB2777] dark:bg-pink-950/70 dark:text-pink-300">IMG</span>
@@ -560,7 +576,7 @@
           <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Canvas Engine · Zero Upload</div>
         </button>
 
-        <button type="button" data-tool="file-converter" data-category="Files" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="file-converter" data-category="Files" data-span="md:col-span-1" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-xs font-bold text-[#D97706] dark:bg-amber-950/70 dark:text-amber-300">CSV</span>
@@ -572,7 +588,7 @@
           <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Data Utility · Instant Parse</div>
         </button>
 
-        <button type="button" data-tool="unit-converter" data-category="Converters" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="unit-converter" data-category="Converters" data-span="md:col-span-2" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-xs font-bold text-[#7C3AED] dark:bg-violet-950/70 dark:text-violet-300">FX</span>
@@ -584,7 +600,7 @@
           <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">Precision Math · Live Swap</div>
         </button>
 
-        <button type="button" data-tool="screen-recorder" data-category="Media" data-span="md:col-span-1" class="tool-card vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="screen-recorder" data-category="Media" data-span="md:col-span-1" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-1 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-cyan-50 text-xs font-bold text-[#0284C7] dark:bg-cyan-950/70 dark:text-cyan-300">REC</span>
@@ -596,7 +612,7 @@
           <div class="mt-6 border-t border-[var(--border-subtle)] pt-3.5 text-xs font-medium text-[var(--text-muted)]">MediaStream API · WebM VP9</div>
         </button>
 
-        <button type="button" data-tool="ai-extractor" data-category="Files" data-span="md:col-span-2" class="tool-card vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
+        <button type="button" data-tool="ai-extractor" data-category="Files" data-span="md:col-span-2" class="tool-card reveal vice-gradient-border liquid-glass md:col-span-2 flex flex-col justify-between rounded-2xl border p-6 text-left hover:-translate-y-1 cursor-pointer">
           <div>
             <div class="flex items-center justify-between gap-4">
               <span class="inline-flex h-11 w-11 items-center justify-center rounded-xl bg-rose-50 text-xs font-bold text-[#BE185D] dark:bg-rose-950/70 dark:text-rose-300">TXT</span>
@@ -625,17 +641,19 @@
       <div class="mt-10 grid grid-cols-1 gap-6 lg:grid-cols-12 reveal">
         <div class="liquid-glass lg:col-span-7 rounded-3xl border p-6 sm:p-7 space-y-5">
           <div class="space-y-2">
-            <label for="mediaUrlInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Media URL</label>
+            <label for="mediaUrlInput" class="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">Search Video / Song or Paste URL</label>
             <div class="flex flex-col gap-2.5 sm:flex-row">
-              <input id="mediaUrlInput" type="url" value="https://vimeo.com/1084537" placeholder="Paste Vimeo, YouTube, TikTok, or SoundCloud URL..." class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)]" />
-              <button id="mediaInspectBtn" type="button" class="vice-gradient-btn rounded-xl px-5 py-3 text-xs font-semibold text-white whitespace-nowrap cursor-pointer">Inspect Media</button>
+              <input id="mediaUrlInput" type="text" value="https://vimeo.com/1084537" placeholder="Search video/song name or paste URL (YouTube, Vimeo, SoundCloud)..." class="flex-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-4 py-3 text-sm text-[var(--text-primary)]" />
+              <button id="mediaInspectBtn" type="button" class="vice-gradient-btn rounded-xl px-5 py-3 text-xs font-semibold text-white whitespace-nowrap cursor-pointer">Search / Inspect</button>
             </div>
             <div class="flex flex-wrap gap-2 pt-1">
               <button type="button" data-sample-url="https://vimeo.com/1084537" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">Vimeo 4K</button>
               <button type="button" data-sample-url="https://www.youtube.com/watch?v=jNQXAC9IVRw" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">YouTube Clip</button>
               <button type="button" data-sample-url="https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">Wikimedia Video</button>
               <button type="button" data-sample-url="https://soundcloud.com/forss/flickermood" class="sample-url-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#0284C7] cursor-pointer">SoundCloud</button>
+              <button type="button" data-sample-query="lofi chill beats" class="sample-query-btn rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-[11px] font-semibold hover:border-[#FF2A85] cursor-pointer">Search: lofi beats</button>
             </div>
+            <div id="mediaSearchResults" class="hidden pt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 max-h-60 overflow-y-auto pr-1"></div>
           </div>
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -905,24 +923,79 @@
         mobileMenu?.classList.toggle("flex");
       });
 
-      const DIRECT_APK_URL = "https://github.com/viboda-chamidu/Smart-tools-/releases/download/v1.0.2/SmartTools-v1.0.2-release.apk";
+      const SMART_TOOLS_APP_URL = "https://ais-pre-uc3h6os7xpel5fb2pwocpe-110575160280.asia-northeast1.run.app";
+      const APK_FILENAME = "SmartTools-v1.0.2-release.apk";
+      const PUBLIC_MIRROR_RELEASE_API = "https://api.github.com/repos/viboda-chamidu/Smart-tools-policy/releases/tags/v1.0.2";
+      const PUBLIC_MIRROR_RELEASE_URL = "https://github.com/viboda-chamidu/Smart-tools-policy/releases/tag/v1.0.2";
+      const isGithubPages = window.location.hostname.endsWith("github.io");
+
+      const probeJson = async (url, timeoutMs = 4500) => {
+        const ctrl = new AbortController();
+        const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, { signal: ctrl.signal, cache: "no-store" });
+          if (!res.ok) return null;
+          return await res.json();
+        } catch {
+          return null;
+        } finally {
+          window.clearTimeout(timer);
+        }
+      };
+
+      let resolvedDirectApk = null;
+      const resolveDirectApkUrl = async () => {
+        if (resolvedDirectApk) return resolvedDirectApk;
+
+        // 1. Same-origin release proxy
+        if (!isGithubPages) {
+          const localStatus = await probeJson("/api/apk/status", 3000);
+          if (localStatus && localStatus.ready) {
+            resolvedDirectApk = { url: "/api/apk/download", source: "Server Proxy", sizeBytes: localStatus.sizeBytes || null };
+            return resolvedDirectApk;
+          }
+        }
+
+        // 2. Public mirror release in Smart-tools-policy
+        const mirrorRelease = await probeJson(PUBLIC_MIRROR_RELEASE_API, 4000);
+        if (mirrorRelease && Array.isArray(mirrorRelease.assets)) {
+          const apkAsset = mirrorRelease.assets.find((a) => typeof a?.name === "string" && a.name.toLowerCase().endsWith(".apk")) || mirrorRelease.assets[0];
+          if (apkAsset && typeof apkAsset.browser_download_url === "string") {
+            resolvedDirectApk = { url: apkAsset.browser_download_url, source: "Public CDN Release", sizeBytes: apkAsset.size || null };
+            return resolvedDirectApk;
+          }
+        }
+
+        // 3. Published Smart Tools backend proxy (accessible from GitHub Pages via CORS)
+        const remoteStatus = await probeJson(`${SMART_TOOLS_APP_URL}/api/apk/status`, 4500);
+        if (remoteStatus && remoteStatus.ready) {
+          resolvedDirectApk = { url: `${SMART_TOOLS_APP_URL}/api/apk/download`, source: "Smart Tools Cloud Proxy", sizeBytes: remoteStatus.sizeBytes || null };
+          return resolvedDirectApk;
+        }
+
+        return null;
+      };
 
       // Desktop QR Code
       const qrCanvas = document.getElementById("qrCanvas");
-      if (qrCanvas && window.QRious) {
-        const qrTarget = window.location.hostname.endsWith("github.io")
-          ? DIRECT_APK_URL
-          : window.location.origin + "/api/apk/download";
+      const renderApkQr = (targetUrl) => {
+        if (!qrCanvas || !window.QRious) return;
         new window.QRious({
           element: qrCanvas,
-          value: qrTarget,
+          value: targetUrl,
           size: 160,
           foreground: "#0F172A",
           background: "#FFFFFF",
         });
-      }
+      };
+      renderApkQr(isGithubPages ? `${SMART_TOOLS_APP_URL}/api/apk/download` : `${window.location.origin}/api/apk/download`);
+      resolveDirectApkUrl().then((resolved) => {
+        if (resolved && resolved.url) {
+          renderApkQr(resolved.url.startsWith("/") ? `${window.location.origin}${resolved.url}` : resolved.url);
+        }
+      });
 
-      // APK Release Download Handler (server proxy on app host; direct release fallback on static host)
+      // APK Release Download Handler
       const apkModal = document.getElementById("toolModalBackdrop");
       const apkTitle = document.getElementById("modalTitle");
       const apkSub = document.getElementById("modalSubtitle");
@@ -930,51 +1003,59 @@
       const triggerDownloadLink = (href) => {
         const a = document.createElement("a");
         a.href = href;
-        a.download = "SmartTools-v1.0.2-release.apk";
+        a.download = APK_FILENAME;
         a.rel = "noopener noreferrer";
         document.body.appendChild(a);
         a.click();
         a.remove();
       };
+      const showApkGuideModal = () => {
+        if (!apkModal || !apkTitle || !apkSub || !apkBody) return;
+        apkTitle.textContent = "Direct APK Download Setup";
+        apkSub.textContent = "SmartTools-v1.0.2-release.apk (144.6 MB)";
+        apkBody.replaceChildren();
+        const wrap = document.createElement("div");
+        wrap.className = "space-y-4 text-sm text-[var(--text-secondary)]";
+        const p1 = document.createElement("p");
+        p1.textContent = "To serve the 144.6 MB APK directly from this page while keeping the Smart-tools- source repository private, connect either option:";
+        const list = document.createElement("ol");
+        list.className = "list-decimal pl-5 space-y-2 text-xs leading-relaxed";
+        const li1 = document.createElement("li");
+        li1.textContent = "Public Release Mirror: Upload SmartTools-v1.0.2-release.apk to tag v1.0.2 under releases in viboda-chamidu/Smart-tools-policy (2 GB limit).";
+        const li2 = document.createElement("li");
+        li2.textContent = "AI Studio Cloud Proxy: Publish/Deploy in AI Studio so the live backend proxy serves signed direct download links.";
+        list.append(li1, li2);
+        const actions = document.createElement("div");
+        actions.className = "flex flex-wrap gap-3 pt-1";
+        const pubBtn = document.createElement("a");
+        pubBtn.href = PUBLIC_MIRROR_RELEASE_URL;
+        pubBtn.target = "_blank";
+        pubBtn.rel = "noopener noreferrer";
+        pubBtn.className = "vice-gradient-btn inline-flex items-center rounded-xl px-4 py-2.5 text-xs font-semibold text-white";
+        pubBtn.textContent = "Open Public Releases Page";
+        actions.appendChild(pubBtn);
+        wrap.append(p1, list, actions);
+        apkBody.appendChild(wrap);
+        apkModal.classList.remove("hidden");
+      };
+
       document.querySelectorAll("[data-apk-download]").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!window.location.hostname.endsWith("github.io")) {
-            try {
-              const res = await fetch("/api/apk/status");
-              const data = await res.json();
-              if (data.ready) {
-                triggerDownloadLink("/api/apk/download");
-                return;
-              }
-              if (apkModal && apkTitle && apkSub && apkBody) {
-                apkTitle.textContent = "Private GitHub Release Setup";
-                apkSub.textContent = "SmartTools-v1.0.2-release.apk · viboda-chamidu/Smart-tools-";
-                apkBody.replaceChildren();
-                const wrap = document.createElement("div");
-                wrap.className = "space-y-4 text-sm text-[var(--text-secondary)]";
-                const msgP = document.createElement("p");
-                msgP.textContent =
-                  typeof data.message === "string" && data.message
-                    ? data.message
-                    : "Add GITHUB_RELEASE_TOKEN in server environment secrets to unlock direct APK downloads from the private repo.";
-                const actions = document.createElement("div");
-                actions.className = "flex flex-wrap gap-3";
-                const fallbackLink = document.createElement("a");
-                fallbackLink.href = DIRECT_APK_URL;
-                fallbackLink.download = "SmartTools-v1.0.2-release.apk";
-                fallbackLink.rel = "noopener noreferrer";
-                fallbackLink.className =
-                  "vice-gradient-btn inline-flex items-center rounded-xl px-4 py-2.5 text-xs font-semibold text-white";
-                fallbackLink.textContent = "Try Direct GitHub Link";
-                actions.appendChild(fallbackLink);
-                wrap.append(msgP, actions);
-                apkBody.appendChild(wrap);
-                apkModal.classList.remove("hidden");
-                return;
-              }
-            } catch {}
+          const origHtml = btn.innerHTML;
+          btn.setAttribute("disabled", "true");
+          btn.style.opacity = "0.75";
+          try {
+            const resolved = await resolveDirectApkUrl();
+            if (resolved && resolved.url) {
+              triggerDownloadLink(resolved.url);
+              return;
+            }
+            showApkGuideModal();
+          } finally {
+            btn.removeAttribute("disabled");
+            btn.style.opacity = "";
+            if (btn.innerHTML !== origHtml) btn.innerHTML = origHtml;
           }
-          triggerDownloadLink(DIRECT_APK_URL);
         });
       });
 
@@ -1476,24 +1557,67 @@
         });
       });
 
-      // Scroll Reveal
-      const obs = new IntersectionObserver((entries) => {
-        entries.forEach((e) => {
-          if (e.isIntersecting) { e.target.classList.add("is-visible"); obs.unobserve(e.target); }
+      // Scroll Reveal (viewport-triggered as user scrolls + passive scroll sweep)
+      const revealEls = Array.from(document.querySelectorAll(".reveal"));
+      const markVisibleIfInView = (el) => {
+        if (el.classList.contains("is-visible")) return true;
+        const rect = el.getBoundingClientRect();
+        const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+        if (rect.top < vh * 0.94 && rect.bottom > 0) {
+          el.classList.add("is-visible");
+          return true;
+        }
+        return false;
+      };
+      if ("IntersectionObserver" in window) {
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting || e.boundingClientRect.top < window.innerHeight * 0.95) {
+              e.target.classList.add("is-visible");
+              obs.unobserve(e.target);
+            }
+          });
+        }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+        revealEls.forEach((el) => {
+          if (!markVisibleIfInView(el)) obs.observe(el);
         });
-      }, { threshold: 0.05 });
-      document.querySelectorAll(".reveal").forEach((el) => obs.observe(el));
-      window.setTimeout(() => {
-        document.querySelectorAll(".reveal").forEach((el) => el.classList.add("is-visible"));
-      }, 650);
+        let scrollSweepScheduled = false;
+        window.addEventListener("scroll", () => {
+          if (scrollSweepScheduled) return;
+          scrollSweepScheduled = true;
+          requestAnimationFrame(() => {
+            scrollSweepScheduled = false;
+            revealEls.forEach((el) => {
+              if (markVisibleIfInView(el)) obs.unobserve(el);
+            });
+          });
+        }, { passive: true });
+      } else {
+        revealEls.forEach((el) => el.classList.add("is-visible"));
+      }
 
-      // Interactive Media Studio (Section 02)
+      // Interactive Media Studio (Section 02 — Keyword Search & Direct URL Inspection)
       const mediaUrlInput = document.getElementById("mediaUrlInput");
+      const mediaInspectBtn = document.getElementById("mediaInspectBtn");
+      const mediaSearchResults = document.getElementById("mediaSearchResults");
       const mediaQualitySel = document.getElementById("mediaQualitySel");
       const mediaNoticeBox = document.getElementById("mediaNoticeBox");
       const mediaPlatformTag = document.getElementById("mediaPlatformTag");
       const mediaPreviewTitle = document.getElementById("mediaPreviewTitle");
       const mediaPreviewMeta = document.getElementById("mediaPreviewMeta");
+      const mediaPreviewImg = document.querySelector("#downloader img[alt='Media preview backdrop']");
+
+      let activeBackendBase = isGithubPages ? null : "";
+      let backendChecked = !isGithubPages;
+      const getBackendBase = async () => {
+        if (backendChecked) return activeBackendBase;
+        backendChecked = true;
+        const ok = await probeJson(`${SMART_TOOLS_APP_URL}/api/apk/status`, 2500);
+        if (ok) activeBackendBase = SMART_TOOLS_APP_URL;
+        return activeBackendBase;
+      };
+
+      const isProbablyUrl = (val) => /^https?:\/\//i.test(val) || /^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(val);
       const detectMediaPlatform = (u) => {
         if (/youtube\.com|youtu\.be/i.test(u)) return "YouTube";
         if (/vimeo\.com/i.test(u)) return "Vimeo";
@@ -1501,12 +1625,231 @@
         if (/wikimedia\.org/i.test(u)) return "Wikimedia";
         return "Web Media";
       };
+
+      const applyMediaPreview = ({ title, uploader, durationText, platform, thumbnail, notice }) => {
+        if (mediaPlatformTag && platform) mediaPlatformTag.textContent = platform;
+        if (mediaPreviewTitle && title) mediaPreviewTitle.textContent = title;
+        if (mediaPreviewMeta && (uploader || durationText)) {
+          mediaPreviewMeta.textContent = [uploader || platform, durationText].filter(Boolean).join(" · ");
+        }
+        if (mediaPreviewImg && thumbnail) {
+          mediaPreviewImg.src = thumbnail;
+        }
+        if (mediaNoticeBox && notice) mediaNoticeBox.textContent = notice;
+      };
+
+      const renderMediaSearchCards = (items) => {
+        if (!mediaSearchResults) return;
+        mediaSearchResults.replaceChildren();
+        if (!items || items.length === 0) {
+          mediaSearchResults.classList.add("hidden");
+          return;
+        }
+        items.slice(0, 8).forEach((item) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-2 text-left hover:border-[#0284C7] transition-colors cursor-pointer";
+          if (item.thumbnail) {
+            const img = document.createElement("img");
+            img.src = item.thumbnail;
+            img.alt = "";
+            img.className = "h-12 w-20 shrink-0 rounded-lg object-cover bg-slate-900";
+            btn.appendChild(img);
+          }
+          const textWrap = document.createElement("div");
+          textWrap.className = "min-w-0 flex-1";
+          const titleEl = document.createElement("p");
+          titleEl.className = "truncate text-xs font-semibold text-[var(--text-primary)]";
+          titleEl.textContent = item.title;
+          const metaEl = document.createElement("p");
+          metaEl.className = "truncate text-[11px] text-[var(--text-muted)] mt-0.5";
+          metaEl.textContent = [item.uploader || item.platform, item.durationString].filter(Boolean).join(" · ");
+          textWrap.append(titleEl, metaEl);
+          btn.appendChild(textWrap);
+          btn.addEventListener("click", () => {
+            if (mediaUrlInput) mediaUrlInput.value = item.url;
+            applyMediaPreview({
+              title: item.title,
+              uploader: item.uploader || item.platform,
+              durationText: item.durationString || "Selected",
+              platform: item.platform || detectMediaPlatform(item.url),
+              thumbnail: item.thumbnail,
+              notice: "Selected search result. Ready to prepare download or inspect stream presets.",
+            });
+            inspectDirectUrl(item.url);
+          });
+          mediaSearchResults.appendChild(btn);
+        });
+        mediaSearchResults.classList.remove("hidden");
+      };
+
+      const inspectDirectUrl = async (raw) => {
+        const plat = detectMediaPlatform(raw);
+        if (mediaPlatformTag) mediaPlatformTag.textContent = plat;
+        if (mediaPreviewTitle) mediaPreviewTitle.textContent = "Inspecting " + plat + "...";
+
+        const backend = await getBackendBase();
+        if (backend !== null) {
+          try {
+            const res = await fetch(`${backend}/api/ytdlp/v1/info?url=${encodeURIComponent(raw)}`);
+            if (res.ok) {
+              const info = await res.json();
+              applyMediaPreview({
+                title: info.title || raw,
+                uploader: info.uploader || plat,
+                durationText: info.duration_string || "Ready",
+                platform: info.extractor_key || plat,
+                thumbnail: info.thumbnail || null,
+                notice: "Live stream metadata loaded from backend extractor engine.",
+              });
+              return;
+            }
+          } catch {}
+        }
+
+        // Public CORS fallbacks for static GitHub Pages
+        if (/vimeo\.com/i.test(raw)) {
+          const vimeo = await probeJson(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(raw)}`, 4500);
+          if (vimeo && vimeo.title) {
+            const m = vimeo.duration ? `${Math.floor(vimeo.duration / 60)}:${String(vimeo.duration % 60).padStart(2, "0")}` : "Ready";
+            applyMediaPreview({
+              title: vimeo.title,
+              uploader: vimeo.author_name || "Vimeo",
+              durationText: m,
+              platform: "Vimeo",
+              thumbnail: vimeo.thumbnail_url,
+              notice: "Metadata fetched via Vimeo oEmbed. Live MP4/FLAC transcoding runs on the Smart Tools server or Android app.",
+            });
+            return;
+          }
+        }
+        const noembed = await probeJson(`https://noembed.com/embed?url=${encodeURIComponent(raw)}`, 4500);
+        if (noembed && noembed.title) {
+          applyMediaPreview({
+            title: noembed.title,
+            uploader: noembed.author_name || plat,
+            durationText: "Ready",
+            platform: noembed.provider_name || plat,
+            thumbnail: noembed.thumbnail_url,
+            notice: "Metadata fetched successfully. Full stream muxing & MP4/FLAC saving runs on the Smart Tools server or Android APK.",
+          });
+          return;
+        }
+        applyMediaPreview({
+          title: raw,
+          uploader: plat,
+          durationText: `Preset ${mediaQualitySel?.value || "2160p"}`,
+          platform: plat,
+          notice: "Media target ready. Open the live Smart Tools workspace or Android APK for direct stream extraction.",
+        });
+      };
+
+      const runMediaQuery = async (queryText) => {
+        const clean = (queryText || "").trim();
+        if (!clean) return;
+        if (isProbablyUrl(clean)) {
+          if (mediaSearchResults) mediaSearchResults.classList.add("hidden");
+          const normalized = /^https?:\/\//i.test(clean) ? clean : "https://" + clean;
+          await inspectDirectUrl(normalized);
+          return;
+        }
+
+        if (mediaNoticeBox) mediaNoticeBox.textContent = `Searching media for "${clean}"...`;
+        const backend = await getBackendBase();
+        if (backend !== null) {
+          const res = await probeJson(`${backend}/api/ytdlp/v1/search?q=${encodeURIComponent(clean)}`, 12000);
+          if (res && Array.isArray(res.results) && res.results.length > 0) {
+            renderMediaSearchCards(res.results);
+            const first = res.results[0];
+            applyMediaPreview({
+              title: first.title,
+              uploader: first.uploader || first.platform,
+              durationText: first.durationString || `${res.results.length} results`,
+              platform: first.platform || "YouTube",
+              thumbnail: first.thumbnail,
+              notice: `Found ${res.results.length} results for "${clean}". Click any item below to inspect or download.`,
+            });
+            return;
+          }
+        }
+
+        // Public search fallback for static GitHub Pages (Piped public mirrors -> Wikimedia Commons)
+        const pipedMirrors = [
+          "https://pipedapi.kavin.rocks",
+          "https://pipedapi.adminforge.de",
+          "https://api.piped.private.coffee",
+        ];
+        for (const mirror of pipedMirrors) {
+          const data = await probeJson(`${mirror}/search?q=${encodeURIComponent(clean)}&filter=all`, 4000);
+          const list = Array.isArray(data?.items) ? data.items : Array.isArray(data) ? data : [];
+          const mapped = list
+            .filter((it) => it && it.url && it.title)
+            .slice(0, 8)
+            .map((it) => ({
+              title: it.title,
+              url: it.url.startsWith("http") ? it.url : `https://www.youtube.com${it.url.startsWith("/") ? "" : "/"}${it.url}`,
+              uploader: it.uploaderName || "YouTube",
+              durationString: it.duration > 0 ? `${Math.floor(it.duration / 60)}:${String(it.duration % 60).padStart(2, "0")}` : "",
+              thumbnail: it.thumbnail || null,
+              platform: "YouTube",
+            }));
+          if (mapped.length > 0) {
+            renderMediaSearchCards(mapped);
+            const first = mapped[0];
+            applyMediaPreview({
+              title: first.title,
+              uploader: first.uploader,
+              durationText: first.durationString || "Result",
+              platform: "YouTube",
+              thumbnail: first.thumbnail,
+              notice: `Found ${mapped.length} results for "${clean}". Pick a result below to inspect.`,
+            });
+            return;
+          }
+        }
+
+        const wiki = await probeJson(
+          `https://commons.wikimedia.org/w/api.php?action=query&list=search&srnamespace=6&srlimit=6&format=json&origin=*&srsearch=${encodeURIComponent(clean)}`,
+          4500,
+        );
+        const wikiHits = Array.isArray(wiki?.query?.search) ? wiki.query.search : [];
+        if (wikiHits.length > 0) {
+          const mapped = wikiHits.map((h) => ({
+            title: String(h.title || "").replace(/^File:/i, ""),
+            url: `https://commons.wikimedia.org/wiki/${encodeURIComponent(String(h.title || "").replace(/ /g, "_"))}`,
+            uploader: "Wikimedia Commons",
+            durationString: "Open Media",
+            thumbnail: null,
+            platform: "Wikimedia",
+          }));
+          renderMediaSearchCards(mapped);
+          applyMediaPreview({
+            title: mapped[0].title,
+            uploader: "Wikimedia Commons",
+            durationText: `${mapped.length} matches`,
+            platform: "Wikimedia",
+            notice: `Showing ${mapped.length} open media results for "${clean}".`,
+          });
+          return;
+        }
+
+        if (mediaNoticeBox) {
+          mediaNoticeBox.textContent = `No instant mirror match for "${clean}". Try pasting a direct video link or run on the published Smart Tools backend.`;
+        }
+      };
+
       document.querySelectorAll(".sample-url-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           const url = btn.getAttribute("data-sample-url") || "";
           if (mediaUrlInput) mediaUrlInput.value = url;
-          if (mediaPlatformTag) mediaPlatformTag.textContent = detectMediaPlatform(url);
-          if (mediaPreviewTitle) mediaPreviewTitle.textContent = btn.textContent + " — Ready to inspect";
+          runMediaQuery(url);
+        });
+      });
+      document.querySelectorAll(".sample-query-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const q = btn.getAttribute("data-sample-query") || "";
+          if (mediaUrlInput) mediaUrlInput.value = q;
+          runMediaQuery(q);
         });
       });
       document.querySelectorAll(".media-tab").forEach((tabBtn) => {
@@ -1532,33 +1875,31 @@
           }
         });
       });
-      document.getElementById("mediaInspectBtn")?.addEventListener("click", async () => {
-        const raw = (mediaUrlInput?.value || "").trim();
-        const plat = detectMediaPlatform(raw);
-        if (mediaPlatformTag) mediaPlatformTag.textContent = plat;
-        if (mediaPreviewTitle) mediaPreviewTitle.textContent = raw || "Media Preview";
-        if (!window.location.hostname.endsWith("github.io")) {
-          try {
-            const res = await fetch("/api/ytdlp/info", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ url: raw }),
-            });
-            if (res.ok) {
-              const info = await res.json();
-              if (mediaPreviewTitle && info.title) mediaPreviewTitle.textContent = info.title;
-              if (mediaPreviewMeta) mediaPreviewMeta.textContent = `${info.uploader || plat} · ${info.duration_string || "Ready"}`;
-              if (mediaNoticeBox) mediaNoticeBox.textContent = "Live metadata fetched successfully from backend engine.";
-              return;
-            }
-          } catch {}
+      mediaInspectBtn?.addEventListener("click", () => runMediaQuery(mediaUrlInput?.value));
+      mediaUrlInput?.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          runMediaQuery(mediaUrlInput?.value);
         }
-        if (mediaPreviewMeta) mediaPreviewMeta.textContent = `${plat} · Preset ${mediaQualitySel?.value || "2160p"} selected`;
-        if (mediaNoticeBox) mediaNoticeBox.textContent = "Media target queued. Full streaming & muxing runs on the live Smart Tools server or Android app.";
       });
-      document.getElementById("mediaStartBtn")?.addEventListener("click", () => {
+      document.getElementById("mediaStartBtn")?.addEventListener("click", async () => {
+        const raw = (mediaUrlInput?.value || "").trim();
+        if (!raw) return;
+        if (!isProbablyUrl(raw)) {
+          await runMediaQuery(raw);
+          return;
+        }
+        const backend = await getBackendBase();
+        const preset = mediaQualitySel?.value || "2160p";
+        if (backend !== null) {
+          const isAudio = preset === "flac" || preset === "mp3-320" || preset === "m4a";
+          const dlUrl = `${backend}/api/ytdlp/download?url=${encodeURIComponent(raw)}&format=${isAudio ? "audio" : "video"}&quality=${encodeURIComponent(preset)}`;
+          triggerDownloadLink(dlUrl);
+          if (mediaNoticeBox) mediaNoticeBox.textContent = `Started ${preset} download via Smart Tools server.`;
+          return;
+        }
         if (mediaNoticeBox) {
-          mediaNoticeBox.textContent = `Prepared ${mediaQualitySel?.value || "2160p"} job for ${detectMediaPlatform(mediaUrlInput?.value || "")}. Open the full Smart Tools workspace or Android APK for direct disk downloads.`;
+          mediaNoticeBox.textContent = `Prepared ${preset} job for ${detectMediaPlatform(raw)}. Install the Android APK or open the live Smart Tools server for direct MP4/FLAC file saving.`;
         }
       });
 
@@ -1597,148 +1938,185 @@
         browserShell.classList.toggle("mt-8", !full);
       });
 
-      // Full 8-Orb + 200-Particle Cosmic Aurora Canvas Background (matching AuroraCloudBackground.tsx)
+      // Optimized GPU-Friendly Aurora Canvas Background (0.5x backing canvas + pre-baked glow sprites + scroll throttling)
       const canvas = document.getElementById("auroraCanvas");
       if (!canvas) return;
       const ctx = canvas.getContext("2d", { alpha: false });
       if (!ctx) return;
       const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      let width = (canvas.width = window.innerWidth || document.documentElement.clientWidth || 1280);
-      let height = (canvas.height = window.innerHeight || document.documentElement.clientHeight || 800);
+      const CANVAS_SCALE = 0.5;
+      const MAX_PARTICLES = 45;
+      const FRAME_INTERVAL_MS = 30;
+
+      let viewWidth = window.innerWidth || document.documentElement.clientWidth || 1280;
+      let viewHeight = window.innerHeight || document.documentElement.clientHeight || 800;
+      const syncCanvasDimensions = () => {
+        viewWidth = window.innerWidth || document.documentElement.clientWidth || 1280;
+        viewHeight = window.innerHeight || document.documentElement.clientHeight || 800;
+        canvas.width = Math.max(320, Math.round(viewWidth * CANVAS_SCALE));
+        canvas.height = Math.max(240, Math.round(viewHeight * CANVAS_SCALE));
+      };
+      syncCanvasDimensions();
+
+      const HUES = [186, 295, 38, 245, 155, 335, 270, 210];
+      const spriteSize = 128;
+      const makeGlowSprite = (hue, isDark, isOrb) => {
+        const off = document.createElement("canvas");
+        off.width = spriteSize;
+        off.height = spriteSize;
+        const octx = off.getContext("2d");
+        if (!octx) return off;
+        const half = spriteSize / 2;
+        const g = octx.createRadialGradient(half, half, 0, half, half, half);
+        if (isOrb) {
+          if (isDark) {
+            g.addColorStop(0, `hsla(${hue}, 95%, 62%, 0.95)`);
+            g.addColorStop(0.35, `hsla(${(hue + 20) % 360}, 90%, 55%, 0.62)`);
+            g.addColorStop(0.7, `hsla(${(hue + 40) % 360}, 85%, 48%, 0.24)`);
+            g.addColorStop(1, `hsla(${hue}, 80%, 30%, 0)`);
+          } else {
+            g.addColorStop(0, `hsla(${hue}, 85%, 70%, 0.85)`);
+            g.addColorStop(0.4, `hsla(${(hue + 20) % 360}, 80%, 75%, 0.45)`);
+            g.addColorStop(0.75, `hsla(${(hue + 40) % 360}, 75%, 82%, 0.15)`);
+            g.addColorStop(1, `hsla(${hue}, 70%, 90%, 0)`);
+          }
+        } else {
+          g.addColorStop(0, `hsla(${hue}, 95%, ${isDark ? 65 : 55}%, ${isDark ? 0.78 : 0.6})`);
+          g.addColorStop(0.45, `hsla(${(hue + 18) % 360}, 90%, ${isDark ? 60 : 50}%, ${isDark ? 0.32 : 0.22})`);
+          g.addColorStop(1, `hsla(${(hue + 40) % 360}, 80%, 50%, 0)`);
+        }
+        octx.fillStyle = g;
+        octx.fillRect(0, 0, spriteSize, spriteSize);
+        return off;
+      };
+
+      const orbSprites = {
+        dark: HUES.map((h) => makeGlowSprite(h, true, true)),
+        light: HUES.map((h) => makeGlowSprite(h, false, true)),
+      };
+      const particleSprites = {
+        dark: HUES.map((h) => makeGlowSprite(h, true, false)),
+        light: HUES.map((h) => makeGlowSprite(h, false, false)),
+      };
 
       const orbs = [
-        { rx: 0.2, ry: 0.2, r: 480, baseHue: 186, hue: 186, fadePhase: 0, fadeSpeed: 0.015, minA: 0.15, maxA: 0.55, drift: 0, speed: 0.008 },
-        { rx: 0.8, ry: 0.25, r: 520, baseHue: 295, hue: 295, fadePhase: 1.5, fadeSpeed: 0.012, minA: 0.12, maxA: 0.52, drift: 2.1, speed: -0.009 },
-        { rx: 0.5, ry: 0.8, r: 540, baseHue: 245, hue: 245, fadePhase: 3.2, fadeSpeed: 0.014, minA: 0.18, maxA: 0.58, drift: 4.0, speed: 0.007 },
-        { rx: 0.15, ry: 0.75, r: 460, baseHue: 38, hue: 38, fadePhase: 4.8, fadeSpeed: 0.016, minA: 0.1, maxA: 0.48, drift: 1.2, speed: -0.011 },
-        { rx: 0.85, ry: 0.75, r: 470, baseHue: 155, hue: 155, fadePhase: 2.7, fadeSpeed: 0.013, minA: 0.12, maxA: 0.5, drift: 3.4, speed: 0.01 },
-        { rx: 0.5, ry: 0.3, r: 450, baseHue: 335, hue: 335, fadePhase: 5.5, fadeSpeed: 0.017, minA: 0.14, maxA: 0.54, drift: 5.1, speed: -0.008 },
-        { rx: 0.35, ry: 0.55, r: 490, baseHue: 270, hue: 270, fadePhase: 0.9, fadeSpeed: 0.011, minA: 0.16, maxA: 0.56, drift: 0.5, speed: 0.012 },
-        { rx: 0.65, ry: 0.5, r: 510, baseHue: 210, hue: 210, fadePhase: 3.9, fadeSpeed: 0.015, minA: 0.15, maxA: 0.52, drift: 2.8, speed: -0.009 },
+        { rx: 0.2, ry: 0.2, r: 460, hIdx: 0, fadePhase: 0, fadeSpeed: 0.022, minA: 0.18, maxA: 0.56, drift: 0, speed: 0.012 },
+        { rx: 0.8, ry: 0.25, r: 500, hIdx: 1, fadePhase: 1.5, fadeSpeed: 0.018, minA: 0.15, maxA: 0.52, drift: 2.1, speed: -0.013 },
+        { rx: 0.5, ry: 0.8, r: 520, hIdx: 3, fadePhase: 3.2, fadeSpeed: 0.02, minA: 0.2, maxA: 0.58, drift: 4.0, speed: 0.01 },
+        { rx: 0.15, ry: 0.75, r: 440, hIdx: 2, fadePhase: 4.8, fadeSpeed: 0.024, minA: 0.12, maxA: 0.48, drift: 1.2, speed: -0.015 },
+        { rx: 0.85, ry: 0.75, r: 450, hIdx: 4, fadePhase: 2.7, fadeSpeed: 0.019, minA: 0.14, maxA: 0.5, drift: 3.4, speed: 0.014 },
+        { rx: 0.5, ry: 0.3, r: 430, hIdx: 5, fadePhase: 5.5, fadeSpeed: 0.025, minA: 0.16, maxA: 0.54, drift: 5.1, speed: -0.012 },
+        { rx: 0.35, ry: 0.55, r: 470, hIdx: 6, fadePhase: 0.9, fadeSpeed: 0.017, minA: 0.18, maxA: 0.56, drift: 0.5, speed: 0.016 },
+        { rx: 0.65, ry: 0.5, r: 490, hIdx: 7, fadePhase: 3.9, fadeSpeed: 0.021, minA: 0.16, maxA: 0.52, drift: 2.8, speed: -0.013 },
       ];
       const particles = [];
       const ripples = [];
-      const HUES = [186, 295, 38, 245, 155, 335, 270, 210];
-      const pointer = { x: width / 2, y: height / 2, px: width / 2, py: height / 2, vx: 0, vy: 0, lastMoveTime: Date.now() };
+      const pointer = { x: viewWidth / 2, y: viewHeight / 2, px: viewWidth / 2, py: viewHeight / 2, vx: 0, vy: 0, lastMoveTime: Date.now() };
       let hIdx = 0;
+      let lastScrollTime = 0;
 
-      const spawn = (x, y, speedScale = 1, count = 2) => {
+      const spawn = (x, y, speedScale = 1, count = 1) => {
         for (let i = 0; i < count; i++) {
-          if (particles.length >= 200) particles.shift();
+          if (particles.length >= MAX_PARTICLES) particles.shift();
           const a = Math.random() * Math.PI * 2;
-          const sp = (Math.random() * 2.2 + 0.6) * speedScale;
-          const baseRadius = Math.random() * 32 + 18;
-          const hue = (HUES[hIdx++ % HUES.length] + (Math.random() - 0.5) * 25 + 360) % 360;
+          const sp = (Math.random() * 1.9 + 0.5) * speedScale;
+          const baseRadius = Math.random() * 28 + 18;
           particles.push({
-            x: x + (Math.random() - 0.5) * 16,
-            y: y + (Math.random() - 0.5) * 16,
-            vx: Math.cos(a) * sp + pointer.vx * 0.1,
-            vy: Math.sin(a) * sp + pointer.vy * 0.1 - 0.35,
-            r: baseRadius * 0.4,
-            maxA: Math.random() * 0.35 + 0.45,
-            a: 0.05,
-            decay: Math.random() * 0.007 + 0.0035,
+            x: x + (Math.random() - 0.5) * 14,
+            y: y + (Math.random() - 0.5) * 14,
+            vx: Math.cos(a) * sp + pointer.vx * 0.08,
+            vy: Math.sin(a) * sp + pointer.vy * 0.08 - 0.35,
+            r: baseRadius * 0.45,
+            maxA: Math.random() * 0.32 + 0.42,
+            a: 0.06,
+            decay: Math.random() * 0.009 + 0.0045,
             growth: Math.random() * 0.55 + 0.35,
-            hue,
+            hIdx: hIdx++ % HUES.length,
             up: true,
           });
         }
       };
 
-      for (let i = 0; i < 30; i++) {
-        spawn(Math.random() * width, Math.random() * height, 0.4, 1);
+      for (let i = 0; i < 18; i++) {
+        spawn(Math.random() * viewWidth, Math.random() * viewHeight, 0.4, 1);
       }
 
       const renderFrame = (advance = true) => {
         const isDark = document.documentElement.classList.contains("dark");
+        const mode = isDark ? "dark" : "light";
+        const cw = canvas.width;
+        const ch = canvas.height;
         canvas.style.backgroundColor = isDark ? "#030712" : "#f8fafc";
+
+        ctx.globalAlpha = 1;
         ctx.globalCompositeOperation = "source-over";
         ctx.fillStyle = isDark ? "#030712" : "#f8fafc";
-        ctx.fillRect(0, 0, width, height);
+        ctx.fillRect(0, 0, cw, ch);
 
         ctx.globalCompositeOperation = isDark ? "screen" : "multiply";
+        const oSet = orbSprites[mode];
         for (let i = 0; i < orbs.length; i++) {
           const o = orbs[i];
           if (advance) {
             o.drift += o.speed;
             o.fadePhase += o.fadeSpeed;
           }
-          const x = width * o.rx + Math.cos(o.drift) * (width * 0.13);
-          const y = height * o.ry + Math.sin(o.drift * 1.3) * (height * 0.13);
+          const x = (viewWidth * o.rx + Math.cos(o.drift) * (viewWidth * 0.13)) * CANVAS_SCALE;
+          const y = (viewHeight * o.ry + Math.sin(o.drift * 1.3) * (viewHeight * 0.13)) * CANVAS_SCALE;
           const breath = (Math.sin(o.fadePhase) + 1) * 0.5;
           const alpha = o.minA + breath * (o.maxA - o.minA);
-          const rad = o.r * (0.85 + breath * 0.35);
-          o.hue = (o.baseHue + Math.sin(o.fadePhase * 0.4) * 20 + 360) % 360;
-
-          const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-          if (isDark) {
-            g.addColorStop(0, `hsla(${o.hue}, 95%, 62%, ${alpha})`);
-            g.addColorStop(0.35, `hsla(${(o.hue + 20) % 360}, 90%, 55%, ${alpha * 0.65})`);
-            g.addColorStop(0.7, `hsla(${(o.hue + 40) % 360}, 85%, 48%, ${alpha * 0.25})`);
-            g.addColorStop(1, `hsla(${o.hue}, 80%, 30%, 0)`);
-          } else {
-            g.addColorStop(0, `hsla(${o.hue}, 85%, 70%, ${alpha * 0.85})`);
-            g.addColorStop(0.4, `hsla(${(o.hue + 20) % 360}, 80%, 75%, ${alpha * 0.45})`);
-            g.addColorStop(0.75, `hsla(${(o.hue + 40) % 360}, 75%, 82%, ${alpha * 0.15})`);
-            g.addColorStop(1, `hsla(${o.hue}, 70%, 90%, 0)`);
-          }
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(x, y, rad, 0, Math.PI * 2);
-          ctx.fill();
+          const rad = o.r * (0.85 + breath * 0.35) * CANVAS_SCALE;
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(oSet[o.hIdx], x - rad, y - rad, rad * 2, rad * 2);
         }
 
         ctx.globalCompositeOperation = isDark ? "screen" : "source-over";
         for (let i = ripples.length - 1; i >= 0; i--) {
           const rp = ripples[i];
           if (advance) {
-            rp.r += (rp.maxR - rp.r) * 0.08 + 2;
-            rp.a -= 0.016;
+            rp.r += (rp.maxR - rp.r) * 0.1 + 2;
+            rp.a -= 0.022;
           }
           if (rp.a <= 0 || rp.r >= rp.maxR) { ripples.splice(i, 1); continue; }
-          ctx.strokeStyle = `hsla(${rp.h}, 95%, ${isDark ? 65 : 45}%, ${rp.a * 0.75})`;
-          ctx.lineWidth = Math.max(1, 4 * (1 - rp.r / rp.maxR));
+          ctx.globalAlpha = rp.a * 0.7;
+          ctx.strokeStyle = `hsla(${rp.h}, 95%, ${isDark ? 65 : 45}%, 1)`;
+          ctx.lineWidth = Math.max(1, 3 * (1 - rp.r / rp.maxR)) * CANVAS_SCALE;
           ctx.beginPath();
-          ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+          ctx.arc(rp.x * CANVAS_SCALE, rp.y * CANVAS_SCALE, rp.r * CANVAS_SCALE, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        if (advance && Date.now() - pointer.lastMoveTime > 300 && Math.random() < 0.35) {
-          spawn(Math.random() * width, height * 0.5 + Math.random() * (height * 0.5), 0.6, 1);
+        const now = Date.now();
+        const isScrolling = now - lastScrollTime < 220;
+        if (advance && !isScrolling && now - pointer.lastMoveTime > 380 && Math.random() < 0.28) {
+          spawn(Math.random() * viewWidth, viewHeight * 0.5 + Math.random() * (viewHeight * 0.5), 0.55, 1);
         }
 
+        const pSet = particleSprites[mode];
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           if (advance) {
             p.x += p.vx;
             p.y += p.vy;
-            p.vx *= 0.985;
-            p.vy *= 0.985;
+            p.vx *= 0.982;
+            p.vy *= 0.982;
             p.r += p.growth;
-            if (p.up) { p.a += 0.04; if (p.a >= p.maxA) { p.a = p.maxA; p.up = false; } }
+            if (p.up) { p.a += 0.05; if (p.a >= p.maxA) { p.a = p.maxA; p.up = false; } }
             else { p.a -= p.decay; }
           }
-          if (p.a <= 0 || p.r > 180) { particles.splice(i, 1); continue; }
-          const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-          const coreA = Math.max(0, p.a * (isDark ? 0.75 : 0.6));
-          const midA = Math.max(0, p.a * (isDark ? 0.3 : 0.22));
-          g.addColorStop(0, `hsla(${p.hue}, 95%, ${isDark ? 65 : 55}%, ${coreA})`);
-          g.addColorStop(0.4, `hsla(${(p.hue + 15) % 360}, 90%, ${isDark ? 60 : 50}%, ${midA})`);
-          g.addColorStop(0.8, `hsla(${(p.hue + 30) % 360}, 85%, ${isDark ? 55 : 45}%, ${midA * 0.3})`);
-          g.addColorStop(1, `hsla(${(p.hue + 45) % 360}, 80%, 50%, 0)`);
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-          ctx.fill();
+          if (p.a <= 0 || p.r > 150) { particles.splice(i, 1); continue; }
+          const rScaled = p.r * CANVAS_SCALE;
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.a));
+          ctx.drawImage(pSet[p.hIdx], p.x * CANVAS_SCALE - rScaled, p.y * CANVAS_SCALE - rScaled, rScaled * 2, rScaled * 2);
         }
+        ctx.globalAlpha = 1;
       };
 
       window.addEventListener("resize", () => {
-        width = canvas.width = window.innerWidth || document.documentElement.clientWidth || 1280;
-        height = canvas.height = window.innerHeight || document.documentElement.clientHeight || 800;
+        syncCanvasDimensions();
         if (prefersReducedMotion) renderFrame(false);
       });
-
+      window.addEventListener("scroll", () => { lastScrollTime = Date.now(); }, { passive: true });
       window.addEventListener("smart-tools-theme-change", () => renderFrame(false));
       if (typeof MutationObserver !== "undefined") {
         new MutationObserver(() => renderFrame(false)).observe(document.documentElement, {
@@ -1750,18 +2128,25 @@
       if (prefersReducedMotion) {
         renderFrame(false);
       } else {
+        let lastSpawnAt = 0;
         window.addEventListener("mousemove", (e) => {
+          const now = Date.now();
+          if (now - lastSpawnAt < 45) return;
+          lastSpawnAt = now;
           pointer.vx = e.clientX - pointer.px;
           pointer.vy = e.clientY - pointer.py;
           pointer.px = pointer.x;
           pointer.py = pointer.y;
           pointer.x = e.clientX;
           pointer.y = e.clientY;
-          pointer.lastMoveTime = Date.now();
+          pointer.lastMoveTime = now;
           const sp = Math.hypot(pointer.vx, pointer.vy);
-          spawn(pointer.x, pointer.y, 1.1, Math.min(Math.floor(sp / 6) + 1, 5));
+          spawn(pointer.x, pointer.y, 1.0, Math.min(Math.floor(sp / 10) + 1, 3));
         }, { passive: true });
         window.addEventListener("touchmove", (e) => {
+          const now = Date.now();
+          if (now - lastSpawnAt < 70) return;
+          lastSpawnAt = now;
           const t = e.touches[0];
           if (!t) return;
           pointer.vx = t.clientX - pointer.px;
@@ -1770,16 +2155,21 @@
           pointer.py = pointer.y;
           pointer.x = t.clientX;
           pointer.y = t.clientY;
-          pointer.lastMoveTime = Date.now();
-          spawn(pointer.x, pointer.y, 1.0, 2);
+          pointer.lastMoveTime = now;
+          spawn(pointer.x, pointer.y, 0.9, 1);
         }, { passive: true });
         window.addEventListener("pointerdown", (e) => {
-          if (ripples.length >= 12) ripples.shift();
-          ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 110 + Math.random() * 70, a: 0.65, h: HUES[hIdx++ % HUES.length] });
-          spawn(e.clientX, e.clientY, 1.25, 4);
+          if (ripples.length >= 8) ripples.shift();
+          ripples.push({ x: e.clientX, y: e.clientY, r: 8, maxR: 105 + Math.random() * 55, a: 0.65, h: HUES[hIdx++ % HUES.length] });
+          spawn(e.clientX, e.clientY, 1.15, 2);
         }, { passive: true });
-        const loop = () => {
-          renderFrame(true);
+
+        let lastFrameTime = 0;
+        const loop = (ts) => {
+          if (!document.hidden && ts - lastFrameTime >= FRAME_INTERVAL_MS) {
+            lastFrameTime = ts;
+            renderFrame(true);
+          }
           requestAnimationFrame(loop);
         };
         requestAnimationFrame(loop);

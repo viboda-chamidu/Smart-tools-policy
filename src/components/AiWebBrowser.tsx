@@ -697,8 +697,8 @@ export function AiWebBrowser({
         <motion.div
           initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
         >
           <div className="max-w-2xl space-y-2.5">
@@ -726,10 +726,10 @@ export function AiWebBrowser({
 
         {!isFullscreen && (
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.15 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 26, scale: 0.985 }}
+            whileInView={{ opacity: 1, y: 0, scale: 1 }}
+            viewport={{ once: true, amount: "some" }}
+            transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
           >
             {browserWindow}
           </motion.div>

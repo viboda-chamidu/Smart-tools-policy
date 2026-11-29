@@ -61,9 +61,9 @@ export function Footer({ onOpenBrowser, onOpenLegal, onDownloadApk }: FooterProp
       <div className="mx-auto max-w-[1200px] px-6">
         {/* GTA-Styled Vice City Release Banner */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
+          initial={{ opacity: 0, y: 26, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: "some" }}
           transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
           className="vice-gradient-border liquid-glass rounded-3xl border p-6 sm:p-10"
         >

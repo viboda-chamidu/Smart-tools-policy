@@ -216,10 +216,10 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
           {/* Hero Split: Direct Download + QR vs 3D-Tilting Mobile Device Screen */}
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 28 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.2 }}
-              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 space-y-6"
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-sky-500/25 bg-sky-500/10 px-3.5 py-1 text-xs font-semibold text-[#0284C7] dark:text-[#38BDF8]">
@@ -334,9 +334,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
             {/* Right Column: 3D-Tilting Mobile Device Screen Playing Native-Resolution Loop */}
             <motion.div
-              initial={{ opacity: 0, y: 24, scale: 0.96 }}
+              initial={{ opacity: 0, y: 28, scale: 0.96 }}
               whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true, amount: 0.2 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-6 flex justify-center"
               style={{ perspective: "1100px" }}
@@ -524,9 +524,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
           <div className="mt-16 grid grid-cols-1 gap-5 md:grid-cols-6">
             {/* Card 1 (Large): Smart Audio & Voice */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              initial={{ opacity: 0, y: 26, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.44, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
               className="liquid-glass group md:col-span-4 rounded-[24px] border p-7"
@@ -543,9 +543,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
             {/* Card 2: Pro Camera & Vision */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              initial={{ opacity: 0, y: 26, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.44, delay: 0.06, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
               className="liquid-glass group md:col-span-2 rounded-[24px] border p-7"
@@ -562,9 +562,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
             {/* Card 3: Instant File Management */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              initial={{ opacity: 0, y: 26, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.44, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
               className="liquid-glass group md:col-span-3 rounded-[24px] border p-7"
@@ -581,9 +581,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
             {/* Card 4: Precision Motion Sensors */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              initial={{ opacity: 0, y: 26, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.44, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -4 }}
               className="liquid-glass group md:col-span-3 rounded-[24px] border p-7"
@@ -600,9 +600,9 @@ export function AndroidAppShowcase({ onDownloadApk }: AndroidAppShowcaseProps) {
 
             {/* Card 5 (Wide): Privacy First & Local Processing */}
             <motion.article
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
+              initial={{ opacity: 0, y: 26, scale: 0.985 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              viewport={{ once: true, amount: "some" }}
               transition={{ duration: 0.44, delay: 0.14, ease: [0.16, 1, 0.3, 1] }}
               whileHover={{ y: -3 }}
               className="liquid-glass group md:col-span-6 flex flex-col gap-5 rounded-[24px] border p-7 sm:flex-row sm:items-center sm:justify-between"

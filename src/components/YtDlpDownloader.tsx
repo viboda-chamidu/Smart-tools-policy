@@ -1,22 +1,27 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "motion/react";
 import {
+  AlertTriangle,
   Check,
   ChevronDown,
   Download,
+  ExternalLink,
   Film,
   KeyRound,
   Link2,
   Loader2,
   Music,
+  RefreshCw,
   Settings2,
   Sliders,
   Trash2,
   Upload,
+  WifiOff,
   XCircle,
 } from "lucide-react";
 import {
   AUDIO_PRESETS,
+  BackendProxyError,
   clearSessionCookies,
   type CliFlags,
   type CookiesMode,
@@ -26,8 +31,11 @@ import {
   detectPlatform,
   fetchMediaMetadata,
   getYtDlpStatus,
+  isProbablyMediaUrl,
   type MediaMetadata,
+  type MediaSearchResult,
   type QualityPreset,
+  searchMediaQueries,
   startMediaDownload,
   uploadSessionCookies,
   VIDEO_PRESETS,
@@ -67,6 +75,8 @@ export function YtDlpDownloader() {
   const [cookiesMode, setCookiesMode] = useState<CookiesMode>("auto");
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [engineStatus, setEngineStatus] = useState<YtDlpStatus | null>(null);
+  const [retryingStatus, setRetryingStatus] = useState(false);
+  const [fallbackBanner, setFallbackBanner] = useState<string | null>(null);
   const [fetching, setFetching] = useState(false);
   const [fetchError, setFetchError] = useState("");
   const [metadata, setMetadata] = useState<MediaMetadata | null>({
@@ -81,14 +91,28 @@ export function YtDlpDownloader() {
     thumbnailUrl: "/src/assets/images/ytdlp_ocean_drive_thumb_1795627003814.jpg",
     isDemoMode: false,
   });
+  const [searchResults, setSearchResults] = useState<MediaSearchResult[]>([]);
   const [thumbFailed, setThumbFailed] = useState(false);
 
   const [progress, setProgress] = useState<DownloadProgress | null>(null);
   const [downloading, setDownloading] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
+  const refreshEngineStatus = async () => {
+    setRetryingStatus(true);
+    try {
+      const next = await getYtDlpStatus();
+      setEngineStatus(next);
+      if (next.available) {
+        setFallbackBanner(null);
+      }
+    } finally {
+      setRetryingStatus(false);
+    }
+  };
+
   useEffect(() => {
-    getYtDlpStatus().then(setEngineStatus);
+    refreshEngineStatus();
   }, []);
 
   const detectedPlatform = useMemo(() => detectPlatform(urlInput), [urlInput]);
@@ -106,11 +130,11 @@ export function YtDlpDownloader() {
 
   const hasActiveCredentials = Boolean(cookieSessionId || cookiesInput.trim());
 
-  const handleFetchMedia = async (targetUrl?: string) => {
-    const urlToFetch = (targetUrl ?? urlInput).trim();
-    if (!urlToFetch) {
+  const handleFetchMedia = async (targetInput?: string) => {
+    const rawQuery = (targetInput ?? urlInput).trim();
+    if (!rawQuery) {
       setFetchError(
-        "Paste a valid media URL from YouTube, Vimeo, TikTok, Instagram, X, or SoundCloud."
+        "Enter a video/song name to search or paste a URL from YouTube, Vimeo, TikTok, Instagram, X, or SoundCloud."
       );
       return;
     }
@@ -120,15 +144,73 @@ export function YtDlpDownloader() {
     setFetching(true);
 
     try {
-      const data = await fetchMediaMetadata(urlToFetch, credentials);
+      if (!isProbablyMediaUrl(rawQuery)) {
+        const searchRes = await searchMediaQueries(rawQuery);
+        setSearchResults(searchRes.results);
+        if (searchRes.fromFallback) {
+          setFallbackBanner(
+            searchRes.fallbackReason ||
+              "Media proxy unavailable. Showing results from public fallback search."
+          );
+          setEngineStatus((prev) =>
+            prev?.available === false
+              ? prev
+              : {
+                  available: false,
+                  unreachable: true,
+                  error: searchRes.fallbackReason,
+                }
+          );
+        } else {
+          setFallbackBanner(null);
+        }
+        if (searchRes.results.length === 0) {
+          setFetchError(
+            `No media results found for "${rawQuery}". Try another keyword or paste a direct URL.`
+          );
+        }
+        return;
+      }
+
+      const normalizedUrl = /^https?:\/\//i.test(rawQuery)
+        ? rawQuery
+        : `https://${rawQuery}`;
+      setSearchResults([]);
+      const data = await fetchMediaMetadata(normalizedUrl, credentials);
       setMetadata(data);
+      if (data.isFallback) {
+        setFallbackBanner(
+          data.fallbackReason ||
+            "Media proxy unreachable. Displaying public fallback metadata preview."
+        );
+        setEngineStatus((prev) =>
+          prev?.available === false
+            ? prev
+            : {
+                available: false,
+                unreachable: true,
+                error: data.fallbackReason,
+              }
+        );
+      } else {
+        setFallbackBanner(null);
+      }
       if (data.authRequired && !hasActiveCredentials) {
         setSettingsOpen(true);
       }
     } catch (err: unknown) {
       const msg =
-        err instanceof Error ? err.message : "Could not inspect media URL.";
+        err instanceof Error ? err.message : "Could not inspect media query or URL.";
       setFetchError(msg);
+      if (err instanceof BackendProxyError && err.unreachable) {
+        setEngineStatus({
+          available: false,
+          unreachable: true,
+          statusCode: err.statusCode,
+          error: err.message,
+        });
+        setFallbackBanner(err.message);
+      }
       if (/cookie|session|restricted/i.test(msg)) {
         setSettingsOpen(true);
       }
@@ -161,6 +243,15 @@ export function YtDlpDownloader() {
       if ((err as Error).message !== "Download cancelled") {
         const msg = err instanceof Error ? err.message : "Download failed.";
         setFetchError(msg);
+        if (err instanceof BackendProxyError && err.unreachable) {
+          setEngineStatus({
+            available: false,
+            unreachable: true,
+            statusCode: err.statusCode,
+            error: err.message,
+          });
+          setFallbackBanner(err.message);
+        }
         if (/cookie|session|restricted|403/i.test(msg)) {
           setSettingsOpen(true);
         }
@@ -235,10 +326,10 @@ export function YtDlpDownloader() {
     >
       <div className="mx-auto max-w-[1200px] px-6">
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
+          initial={{ opacity: 0, y: 26 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
           className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between"
         >
           <div className="max-w-2xl space-y-2.5">
@@ -249,28 +340,53 @@ export function YtDlpDownloader() {
               Free video downloader tools &amp; lossless audio
             </h2>
             <p className="text-base text-[var(--text-secondary)]">
-              Free video downloader tools that auto-detect video and audio platforms,
-              extract live stream metadata, and deliver clean muxed MP4, MP3, FLAC, or
-              WAV files.
+              Free video downloader tools that search or inspect video and audio platforms
+              and deliver clean muxed MP4, MP3, FLAC, or WAV files.
             </p>
           </div>
 
-          <p className="text-xs font-medium text-[var(--text-muted)] font-mono tabular-nums">
-            {engineStatus?.available
-              ? `Media Engine v${engineStatus.version} · Ready`
-              : "Checking media engine..."}
-          </p>
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium font-mono tabular-nums ${
+                engineStatus?.available
+                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                  : engineStatus === null
+                    ? "border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] text-[var(--text-muted)]"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-200"
+              }`}
+            >
+              {engineStatus?.available
+                ? `Media Engine v${engineStatus.version} · Ready`
+                : engineStatus === null
+                  ? "Checking media engine..."
+                  : `Proxy Offline${engineStatus.statusCode ? ` (${engineStatus.statusCode})` : ""} · Fallback Mode`}
+            </span>
+            {engineStatus && !engineStatus.available && (
+              <button
+                type="button"
+                onClick={refreshEngineStatus}
+                disabled={retryingStatus}
+                title="Retry media backend connection"
+                className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface)] disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3 w-3 ${retryingStatus ? "animate-spin" : ""}`}
+                />
+                Retry
+              </button>
+            )}
+          </div>
         </motion.div>
 
         {/* Main Downloader Workstation Card */}
         <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.15 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          initial={{ opacity: 0, y: 26, scale: 0.985 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
+          viewport={{ once: true, amount: "some" }}
+          transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
           className="vice-gradient-border mt-10 rounded-3xl border liquid-glass p-6 sm:p-8"
         >
-          {/* URL Input Bar */}
+          {/* Search / URL Input Bar */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -281,15 +397,15 @@ export function YtDlpDownloader() {
             <div className="relative flex-1">
               <Link2 className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
               <input
-                type="url"
+                type="text"
                 value={urlInput}
                 onChange={(e) => setUrlInput(e.target.value)}
-                placeholder="Paste YouTube, Vimeo, TikTok, Instagram, X, or SoundCloud link..."
-                aria-label="Media URL"
+                placeholder="Search song/video name or paste YouTube, Vimeo, SoundCloud link..."
+                aria-label="Media search query or URL"
                 className="w-full rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] py-3.5 pl-11 pr-32 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[#0284C7] focus:bg-[var(--bg-surface)] focus:outline-none"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-lg bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-950">
-                {detectedPlatform}
+                {isProbablyMediaUrl(urlInput) ? detectedPlatform : "Search"}
               </span>
             </div>
 
@@ -299,7 +415,13 @@ export function YtDlpDownloader() {
               className="vice-gradient-btn inline-flex items-center justify-center gap-2 rounded-2xl px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
             >
               {fetching && <Loader2 className="h-4 w-4 animate-spin" />}
-              {fetching ? "Inspecting..." : "Fetch Media"}
+              {fetching
+                ? isProbablyMediaUrl(urlInput)
+                  ? "Inspecting..."
+                  : "Searching..."
+                : isProbablyMediaUrl(urlInput)
+                  ? "Fetch Media"
+                  : "Search Media"}
             </button>
           </form>
 
@@ -440,10 +562,98 @@ export function YtDlpDownloader() {
             </div>
           )}
 
+          {(engineStatus && !engineStatus.available) || fallbackBanner ? (
+            <div
+              role="status"
+              className="mt-4 flex flex-col gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/90 p-4 text-xs text-amber-950 dark:border-amber-800/70 dark:bg-amber-950/45 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="flex items-start gap-3">
+                {engineStatus?.unreachable ? (
+                  <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                ) : (
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                )}
+                <div className="space-y-1">
+                  <p className="font-semibold">
+                    Media Backend Server Unreachable — Fallback Preview Mode Active
+                  </p>
+                  <p className="leading-relaxed opacity-90">
+                    {fallbackBanner ||
+                      engineStatus?.error ||
+                      "The media backend proxy could not be reached."}
+                    {" "}Keyword search and metadata inspection use public fallback previews; full MP4/FLAC file downloads require the live backend server.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={refreshEngineStatus}
+                disabled={retryingStatus}
+                className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-xl border border-amber-400/70 bg-white/80 px-3.5 py-2 text-xs font-semibold text-amber-950 hover:bg-white dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-100 dark:hover:bg-amber-900 disabled:opacity-60 cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${retryingStatus ? "animate-spin" : ""}`}
+                />
+                {retryingStatus ? "Checking..." : "Retry Server"}
+              </button>
+            </div>
+          ) : null}
+
           {fetchError && (
             <p className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200">
               {fetchError}
             </p>
+          )}
+
+          {searchResults.length > 0 && (
+            <div className="mt-5 space-y-2.5">
+              <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+                <span className="font-semibold text-[var(--text-primary)]">
+                  Search Results ({searchResults.length}) — click any item to load &amp; download
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSearchResults([])}
+                  className="hover:underline cursor-pointer"
+                >
+                  Clear
+                </button>
+              </div>
+              <div className="grid max-h-72 grid-cols-1 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                {searchResults.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => {
+                      setUrlInput(item.url);
+                      handleFetchMedia(item.url);
+                    }}
+                    className="liquid-glass-subtle flex items-center gap-3 rounded-2xl border p-2.5 text-left transition-all hover:border-[#0284C7] cursor-pointer"
+                  >
+                    {item.thumbnailUrl ? (
+                      <img
+                        src={item.thumbnailUrl}
+                        alt={item.title}
+                        referrerPolicy="no-referrer"
+                        className="h-14 w-24 shrink-0 rounded-xl object-cover bg-slate-900"
+                      />
+                    ) : (
+                      <div className="flex h-14 w-24 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-[10px] font-bold text-white">
+                        {item.platform}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1 space-y-0.5">
+                      <p className="line-clamp-2 text-xs font-semibold leading-snug text-[var(--text-primary)]">
+                        {item.title}
+                      </p>
+                      <p className="truncate text-[11px] text-[var(--text-muted)]">
+                        {item.creator} · {item.duration}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
           {/* Split Controls & Live Preview */}
@@ -756,39 +966,56 @@ export function YtDlpDownloader() {
                   )}
 
                   {/* Action Buttons */}
-                  <div className="flex items-center gap-2.5 pt-1">
-                    {!downloading ? (
-                      <button
-                        type="button"
-                        onClick={handleStartDownload}
-                        className="vice-gradient-btn flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
-                      >
-                        <Download className="h-4 w-4" />
-                        Download {activePreset.container}
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={handleCancelDownload}
-                        className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200 cursor-pointer"
-                      >
-                        <XCircle className="h-4 w-4" />
-                        Cancel Transfer
-                      </button>
-                    )}
+                  <div className="space-y-2.5 pt-1">
+                    <div className="flex items-center gap-2.5">
+                      {!downloading ? (
+                        <button
+                          type="button"
+                          onClick={handleStartDownload}
+                          className="vice-gradient-btn flex-1 inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold text-white shadow-sm transition-transform duration-150 hover:-translate-y-0.5 cursor-pointer"
+                        >
+                          <Download className="h-4 w-4" />
+                          Download {activePreset.container}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={handleCancelDownload}
+                          className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900 dark:bg-rose-950/60 dark:text-rose-200 cursor-pointer"
+                        >
+                          <XCircle className="h-4 w-4" />
+                          Cancel Transfer
+                        </button>
+                      )}
 
-                    {progress?.stage === "complete" && progress.downloadUrl && (
-                      <a
-                        href={progress.downloadUrl}
-                        download={
-                          progress.filename ||
-                          `media.${activePreset.container.toLowerCase()}`
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Save File
-                      </a>
+                      {progress?.stage === "complete" && progress.downloadUrl && (
+                        <a
+                          href={progress.downloadUrl}
+                          download={
+                            progress.filename ||
+                            `media.${activePreset.container.toLowerCase()}`
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-surface-muted)]"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          Save File
+                        </a>
+                      )}
+                    </div>
+
+                    {metadata.isFallback && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11px] text-[var(--text-muted)]">
+                        <span>Preview loaded via fallback while server is offline.</span>
+                        <a
+                          href={metadata.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#0284C7] hover:underline dark:text-[#38BDF8]"
+                        >
+                          Open Source
+                          <ExternalLink className="h-3 w-3" />
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>
